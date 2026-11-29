@@ -36,9 +36,9 @@ source "${repo_root}/help-steps/variables"
 
 cd -- "${repo_root}"
 
-## Opt-out for local work via dist_build_sign_and_tag (set in
-## help-steps/variables; default 'true', overridden via --sign-and-tag or a
-## buildconfig.d snippet).
+## Signing is opt-in: dist_build_sign_and_tag defaults 'false' (set in
+## variables.d/10_misc.bsh), enabled via --sign-and-tag or a buildconfig.d
+## snippet. A normal build skips sign + tag.
 if [ ! "${dist_build_sign_and_tag}" = "true" ]; then
    true "INFO: ${BASH_SOURCE[0]}: dist_build_sign_and_tag=${dist_build_sign_and_tag}, skipping sign+tag."
    exit 0
