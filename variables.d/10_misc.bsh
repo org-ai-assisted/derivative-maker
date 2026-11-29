@@ -216,6 +216,13 @@ else
 fi
 export apt_unattended_opts
 
+## Signing defaults (verify-by-default, independent knobs):
+## - dist_build_sign_and_tag=false: a normal build does not amend/sign/tag HEAD
+##   + submodule gitlinks (that rewrites history); opt in via --sign-and-tag.
+## - dist_build_ignore_unsigned=false: signature verification is ON by default.
+##   A local/dev build on its own unsigned tree opts out via --allow-unsigned
+##   (forbidden for AI sessions -> they must --sign-and-tag; mutually exclusive
+##   with redistributable -> shipping builds always verify). See git_sanity_test.
 default_if_empty dist_build_sign_and_tag "false"
 export dist_build_sign_and_tag
 

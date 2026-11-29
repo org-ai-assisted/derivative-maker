@@ -126,7 +126,7 @@ Forwarded arguments:
 ##   dist_build_ignore_untagged     "true" or "false"
 ##   dist_build_ignore_uncommitted  "true" or "false"
 ##   dist_build_ignore_unsigned     "true" or "false" (skip signature check;
-##                                  defaults to inverse of dist_build_sign_and_tag)
+##                                  defaults "false" = verify; opt out via --allow-unsigned)
 ##
 ## For detailed design docs (trust model, TOFU, submodule trust, sq-git
 ## version assumptions, tag verification analysis), see:
