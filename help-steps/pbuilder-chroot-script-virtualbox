@@ -144,13 +144,13 @@ success="true"
 ## dist-installer-cli-standalone's flock wrapper (helper-scripts lockfile.sh) locks under the
 ## root-owned /run/flocker/$EUID and, as a NON-root caller, does NOT self-provision it (only the
 ## EUID=0 path does); production creates it via the user-runtime-dir@.service drop-in at session
-## start. A cowbuilder chroot has no logind session, so mirror that layout for 'dm-vbox-temp' (the
-## account the installer runs as): a root-owned 0711 base plus the user-owned 0700 per-uid dir.
-## Plain dirs, no tmpfs mount -- the chroot is single-user and root-controlled, and lockfile.sh's
-## guard only requires the per-uid dir exist, be a non-symlink, and be owned by the caller.
+## start. A cowbuilder chroot has no logind session, so provision it here for 'dm-vbox-temp' (the
+## account the installer runs as) via the SAME primitive the drop-in uses, in its --mkdir-only
+## mode: creates the root-owned 0711 base + user-owned 0700 per-uid dir WITHOUT a tmpfs mount
+## (unwanted/non-functional in a chroot). One source of truth for the layout; the plain dir is
+## all lockfile.sh's own guard requires (exists, non-symlink, caller-owned).
 vbox_temp_uid="$(id --user "dm-vbox-temp")"
-install --directory --owner root --group root --mode 0711 -- "/run/flocker"
-install --directory --owner "dm-vbox-temp" --group "dm-vbox-temp" --mode 0700 -- "/run/flocker/${vbox_temp_uid}"
+/usr/libexec/helper-scripts/per-uid-runtime-mount --mkdir-only /run/flocker "${vbox_temp_uid}"
 
 if ! sudo --non-interactive -u "dm-vbox-temp" OPENSSL_ia32cap=0 DIST_APTGETOPT_SERIALIZED="${DIST_APTGETOPT_SERIALIZED}" bash -x /usr/bin/dist-installer-cli-standalone "${dist_installer_cli_arguments[@]}" ; then
   success=false
