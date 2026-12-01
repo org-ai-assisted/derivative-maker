@@ -8,6 +8,14 @@
 ## style-ok: no-has
 ## style-ok: no-safe-rm
 
+## SC1091: '/root/pbuilder_config_file' is a runtime-only path written by the
+## build and absent at lint time (not a helper-scripts sibling, so the gate's
+## sibling-tolerance does not apply) -- hence an explicit disable plus waiver.
+## SC2154: HOMEVAR_VBOX_TEMP and DIST_APTGETOPT_SERIALIZED are provided by that
+## sourced config, so shellcheck cannot see their assignment.
+## style-ok: allow-sc1091-disable
+# shellcheck disable=SC1091,SC2154
+
 ## TODO: Functional but not enabled by default yet.
 ## This script gets executed by 'build-steps.d/*_cowbuilder-setup'.
 
@@ -148,9 +156,9 @@ success="true"
 ## account the installer runs as) via the SAME primitive the drop-in uses, in its --mkdir-only
 ## mode: creates the root-owned 0711 base + user-owned 0700 per-uid dir WITHOUT a tmpfs mount
 ## (unwanted/non-functional in a chroot). One source of truth for the layout; the plain dir is
-## all lockfile.sh's own guard requires (exists, non-symlink, caller-owned).
-vbox_temp_uid="$(id --user "dm-vbox-temp")"
-/usr/libexec/helper-scripts/per-uid-runtime-mount --mkdir-only /run/flocker "${vbox_temp_uid}"
+## all lockfile.sh's own guard requires (exists, non-symlink, caller-owned). --uid takes the
+## account name directly; the primitive resolves it to the numeric uid lockfile.sh locks under.
+/usr/libexec/helper-scripts/per-uid-runtime-mount --mkdir-only --path /run/flocker --uid "dm-vbox-temp"
 
 if ! sudo --non-interactive -u "dm-vbox-temp" OPENSSL_ia32cap=0 DIST_APTGETOPT_SERIALIZED="${DIST_APTGETOPT_SERIALIZED}" bash -x /usr/bin/dist-installer-cli-standalone "${dist_installer_cli_arguments[@]}" ; then
   success=false
