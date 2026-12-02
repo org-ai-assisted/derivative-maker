@@ -43,6 +43,12 @@ dist_build_script_build_dependency+=" sudo "
 ## developer-meta-files
 dist_build_script_build_dependency+=" bc jq "
 
+## sbom-build-deps-fragment runs HOST-SIDE in 4300_run-chroot-scripts-post-d (not
+## in the chroot), parsing '.buildinfo' + the image dpkg DB. All host apt steps use
+## --no-install-recommends, and devscripts only Recommends python3-debian, so both
+## must be declared explicitly or a clean local image build fails with ImportError.
+dist_build_script_build_dependency+=" python3-debian python3-packageurl "
+
 ## dm-normalize-fat-partition
 dist_build_script_build_dependency+=" dosfstools mtools "
 
