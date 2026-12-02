@@ -27,8 +27,12 @@ dist-ai-tests:
   ## and shfmt, which source_imports_test.sh uses to parse shell to an AST (it FATALs
   ## without it) for the direct-import gate; and tcpdump, which the dm-whonix-pair
   ## suite's allowlist_bpf_semantics_test.sh runs on a crafted pcap to assert the real
-  ## BPF leak filter (it is a declared required dep -- absent, the test exits 127).
-  apt-packages: "python3 python3-pytest python3-hypothesis procps safe-rm xz-utils strip-nondeterminism xkb-data passwd sudo lsb-release e2fsprogs shellcheck shfmt openssh-server openssh-client rsync tcpdump"
+  ## BPF leak filter (it is a declared required dep -- absent, the test exits 127);
+  ## and python3-pexpect + python3-pil, which the dm-smbios-reader-boot-tests suite
+  ## imports (serialdrive + image tests spawn via pexpect; the vbox render-verify
+  ## backend uses PIL) -- both are hard dist-ai Depends, so an absent one is a loud
+  ## collection error, never a skip.
+  apt-packages: "python3 python3-pytest python3-hypothesis procps safe-rm xz-utils strip-nondeterminism xkb-data passwd sudo lsb-release e2fsprogs shellcheck shfmt openssh-server openssh-client rsync tcpdump python3-pexpect python3-pil"
 
   ## dm-help-steps suites drive helper-scripts: raw_to_iso_no_unbound_var_test
   ## sources /usr/libexec/helper-scripts/has.bsh (absolute), and frozen_snapshot_pin
