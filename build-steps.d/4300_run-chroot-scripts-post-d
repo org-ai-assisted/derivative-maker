@@ -73,6 +73,49 @@ copy_image_sbom_out() {
    ${SUDO_TO_ROOT} chown -- "$(id -u):$(id -g)" "${sbom_out_file}"
 }
 
+## Emit the built packages' build dependencies into the image SBOM as
+## scope=excluded components (build-supply-chain transparency, not runtime attack
+## surface). Runs IN the chroot just before the 76_sbom hook's derivative-sbom
+## merge: debsbom (always installed) guarantees python3-debian + python3-packageurl
+## and helper-scripts ships the generator, so there is no image bloat and no
+## build-host python dependency. The local '.buildinfo' (DISTDIR) is bind-mounted
+## read-only; the generator scopes to the chroot's installed set and dedups.
+generate_build_deps_sbom_fragment() {
+   local distdir mount_point gen_rc
+   local -a require_args=()
+   distdir="${make_cowbuilder_dist_folder}"
+   ## A remote-only build produces no local '.buildinfo' -- nothing to emit.
+   if [ ! -d "${distdir}" ]; then
+      true "INFO: ${BASH_SOURCE[0]}: no '${distdir}'; skipping build-dep SBOM fragment."
+      return 0
+   fi
+   ## An official (redistributable) build MUST carry the build-dep record; a dev
+   ## build is best-effort. Same idiom as the rest of the redistributable gating.
+   if [ "${dist_build_redistributable:-}" = "true" ]; then
+      require_args=(--require-nonempty)
+   fi
+
+   mount_point="${CHROOT_FOLDER}/run/sbom-build-deps-distdir"
+   ${SUDO_TO_ROOT} mkdir --parents -- "${mount_point}"
+   ${SUDO_TO_ROOT} mount --bind -- "${distdir}" "${mount_point}"
+   ${SUDO_TO_ROOT} mount -o remount,ro,bind -- "${mount_point}"
+
+   ## Capture rc so the bind mount is always torn down before the build can fail.
+   gen_rc=0
+   chroot_run /usr/libexec/helper-scripts/sbom-build-deps-fragment \
+      --distdir "/run/sbom-build-deps-distdir" \
+      --dpkg-status "/var/lib/dpkg/status" \
+      --out "/usr/share/sbom/fragments.d/build-deps.cdx.json" \
+      "${require_args[@]}" || gen_rc="$?"
+
+   ${SUDO_TO_ROOT} umount -- "${mount_point}"
+   ${SUDO_TO_ROOT} rmdir -- "${mount_point}"
+
+   if [ "${gen_rc}" -ne 0 ]; then
+      error "sbom-build-deps-fragment failed (exit code ${gen_rc})."
+   fi
+}
+
 run-chroot-scripts-post-d() {
    exception_handler_setup "exception_handler_unchroot_unmount" ERR INT TERM
 
@@ -94,6 +137,8 @@ run-chroot-scripts-post-d() {
    "${dist_source_help_steps_folder}"/create-local-apt-repo "$@"
 
    ${SUDO_TO_ROOT} sync
+
+   generate_build_deps_sbom_fragment
 
    if [ -d "${CHROOT_FOLDER}/usr/libexec/initializer-dist/chroot-scripts-post.d" ]; then
       ## Check which chroot scripts we got.
