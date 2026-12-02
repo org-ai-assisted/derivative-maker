@@ -79,11 +79,17 @@ copy_image_sbom_out() {
 ## HOST-SIDE: DISTDIR, the chroot dpkg DB, and the fragments.d output are all
 ## host-visible, so there is no bind mount (and none of its interrupt-leak /
 ## DAC-exposure traps under CHROOT_FOLDER='' install-to-root builds). The generator
-## needs python3-debian + python3-packageurl on the build host; a missing one fails
-## loud via the generator's own ImportError.
+## needs python3-debian + python3-packageurl on the build host; both are declared in
+## variables.d/60_dependencies.bsh (dist_build_script_build_dependency).
 generate_build_deps_sbom_fragment() {
-   local gen_rc
+   local gen_rc fragment
    local -a require_args=()
+   fragment="${CHROOT_FOLDER}/usr/share/sbom/fragments.d/build-deps.cdx.json"
+   ## Clear any stale fragment FIRST, on every path. 76_sbom merges every file in
+   ## fragments.d, so a leftover from a prior build (reused rootfs, or an earlier
+   ## local build on a --target root host) would otherwise be embedded into this
+   ## image's SBOM -- including a remote-only build that must emit no local record.
+   ${SUDO_TO_ROOT} safe-rm --force -- "${fragment}"
    ## A remote-only build installs prebuilt packages from the remote repo and
    ## produces no local '.buildinfo' -- their build provenance is not local, so
    ## emit nothing. DISTDIR existence is NOT the signal: 'variables' always creates
@@ -104,7 +110,7 @@ generate_build_deps_sbom_fragment() {
    ${SUDO_TO_ROOT} "${source_code_folder_dist}/packages/kicksecure/helper-scripts/usr/libexec/helper-scripts/sbom-build-deps-fragment" \
       --distdir "${make_cowbuilder_dist_folder}" \
       --dpkg-status "${CHROOT_FOLDER}/var/lib/dpkg/status" \
-      --out "${CHROOT_FOLDER}/usr/share/sbom/fragments.d/build-deps.cdx.json" \
+      --out "${fragment}" \
       "${require_args[@]}" || gen_rc="$?"
 
    if [ "${gen_rc}" -ne 0 ]; then
