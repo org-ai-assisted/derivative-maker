@@ -31,8 +31,12 @@ dist-ai-tests:
   ## and python3-pexpect + python3-pil, which the dm-smbios-reader-boot-tests suite
   ## imports (serialdrive + image tests spawn via pexpect; the vbox render-verify
   ## backend uses PIL) -- both are hard dist-ai Depends, so an absent one is a loud
-  ## collection error, never a skip.
-  apt-packages: "python3 python3-pytest python3-hypothesis procps safe-rm xz-utils strip-nondeterminism xkb-data passwd sudo lsb-release e2fsprogs shellcheck shfmt openssh-server openssh-client rsync tcpdump python3-pexpect python3-pil"
+  ## collection error, never a skip; and qemu-system-x86 (qemu-system-x86_64) +
+  ## qemu-utils (qemu-img) + imagemagick (identify/convert), which the same suite's
+  ## non-boot unit tests invoke to exercise the real reader tooling (argv emission,
+  ## external-ref rejection, outdir error mapping): the scripts preflight-check these
+  ## binaries and FAIL loud when absent, so they are required, not boot-gated.
+  apt-packages: "python3 python3-pytest python3-hypothesis procps safe-rm xz-utils strip-nondeterminism xkb-data passwd sudo lsb-release e2fsprogs shellcheck shfmt openssh-server openssh-client rsync tcpdump python3-pexpect python3-pil qemu-system-x86 qemu-utils imagemagick"
 
   ## dm-help-steps suites drive helper-scripts: raw_to_iso_no_unbound_var_test
   ## sources /usr/libexec/helper-scripts/has.bsh (absolute), and frozen_snapshot_pin
