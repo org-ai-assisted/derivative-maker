@@ -113,10 +113,15 @@ generate_build_deps_sbom_fragment() {
    ## Capture rc so a generator failure becomes a clear build error, not an
    ## errexit trap on the '||' (which runs the function body with errexit off).
    gen_rc=0
+   ## --out-base: the trusted root the fragment must resolve WITHIN. Host-side, so a
+   ## package postinst that planted 'usr/share/sbom -> /root' in the rootfs cannot make
+   ## this write escape onto the host. CHROOT_FOLDER for a normal build; '/' for an
+   ## install-to-root build (CHROOT_FOLDER empty -- the host's own tree, nothing to escape).
    ${SUDO_TO_ROOT} "${source_code_folder_dist}/packages/kicksecure/helper-scripts/usr/libexec/helper-scripts/sbom-build-deps-fragment" \
       --distdir "${make_cowbuilder_dist_folder}" \
       --dpkg-status "${CHROOT_FOLDER}/var/lib/dpkg/status" \
       --out "${fragment}" \
+      --out-base "${CHROOT_FOLDER:-/}" \
       "${require_args[@]}" || gen_rc="$?"
 
    if [ "${gen_rc}" -ne 0 ]; then
