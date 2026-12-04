@@ -1,22 +1,18 @@
-#!/bin/bash
+#!/bin/bash -e
 
 ## Copyright (C) 2023 - 2025 ENCRYPTED SUPPORT LLC <adrelanos@whonix.org>
 ## See the file COPYING for copying conditions.
 
-set -x
-set -o errexit
-set -o nounset
-set -o pipefail
-set -o errtrace
-shopt -s inherit_errexit
-shopt -s shift_verbose
-export LC_ALL=C
-
 HELPER_SCRIPTS_PATH="$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" && pwd )/../packages/kicksecure/helper-scripts"
+## provides was_executed
+# shellcheck source=../packages/kicksecure/helper-scripts/usr/libexec/helper-scripts/check_runtime.bsh
+source "${HELPER_SCRIPTS_PATH}"/usr/libexec/helper-scripts/check_runtime.bsh || true
+if ! declare -F was_executed >/dev/null; then
+  printf '%s\n' "$0: ERROR: cannot source check_runtime.bsh!" >&2
+  exit 1
+fi
 # shellcheck source=../packages/kicksecure/helper-scripts/usr/libexec/helper-scripts/log_run_die.sh
 source "${HELPER_SCRIPTS_PATH}"/usr/libexec/helper-scripts/log_run_die.sh
-
-true "$0: START"
 
 run_cmd() {
   [ -n "${TESTING_MODE:-}" ] || TESTING_MODE=0
@@ -27,6 +23,23 @@ run_cmd() {
     "$@"
   fi
 }
+
+flavor_built() {
+  printf '%s\n' "${flavors_list[@]}" \
+    | grep --fixed-strings --line-regexp -- "$1" >/dev/null 2>&1
+}
+
+main() {
+  set -x
+  set -o errexit
+  set -o nounset
+  set -o pipefail
+  set -o errtrace
+  shopt -s inherit_errexit
+  shopt -s shift_verbose
+  export LC_ALL=C
+
+true "$0: START"
 
 true "INFO: 0: $0"
 
@@ -164,11 +177,6 @@ else
     whonix-workstation-cli
   )
 fi
-
-flavor_built() {
-  printf '%s\n' "${flavors_list[@]}" \
-    | grep --fixed-strings --line-regexp -- "$1" >/dev/null 2>&1
-}
 
 build_upload_noninteractive=true
 export build_upload_noninteractive
@@ -399,3 +407,9 @@ for flavor_item in "${flavors_list[@]}"; do
 done
 
 true "$0: END"
+}
+
+## Only auto-run when executed, not when sourced (unit tests source it).
+if was_executed "${BASH_SOURCE[0]}"; then
+  main "$@"
+fi
