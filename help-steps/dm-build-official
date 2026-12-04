@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/bash -e
 
 ## Copyright (C) 2023 - 2025 ENCRYPTED SUPPORT LLC <adrelanos@whonix.org>
 ## See the file COPYING for copying conditions.
@@ -8,47 +8,64 @@
 ## - For debug builds: (dm-virtualbox-build-debug)
 ## - By the CI.
 
-set -x
-set -o errexit
-set -o nounset
-set -o pipefail
-set -o errtrace
-shopt -s inherit_errexit
-shopt -s shift_verbose
-
-MYDIR="$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" && pwd )"
-cd -- "${MYDIR}"
-cd ..
-
-true "$0: START"
-
-true "$0: checklist..."
-df -h
-sleep 2
-
-## Debugging.
-whoami
-ls -la
-pwd
-
-if [ "${CI:-}" = "true" ]; then
-  ## fetch/merge git submodules
-  ## CI testing of 'derivative-update'.
-  derivative_update_args=()
-  previous_arg=""
-  for arg_item in "$@"; do
-    case "${previous_arg}" in
-      --allow-uncommitted|--allow-untagged)
-        derivative_update_args+=( "${previous_arg}" "${arg_item}" )
-        ;;
-    esac
-    previous_arg="${arg_item}"
-  done
-  ./derivative-update --update-only "${derivative_update_args[@]}"
+HELPER_SCRIPTS_PATH="$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" && pwd )/../packages/kicksecure/helper-scripts"
+## provides was_executed
+# shellcheck source=../packages/kicksecure/helper-scripts/usr/libexec/helper-scripts/check_runtime.bsh
+source "${HELPER_SCRIPTS_PATH}"/usr/libexec/helper-scripts/check_runtime.bsh || true
+if ! declare -F was_executed >/dev/null; then
+  printf '%s\n' "$0: ERROR: cannot source check_runtime.bsh!" >&2
+  exit 1
 fi
 
-true "$0: --------------------"
-./help-steps/dm-build-official-one "$@"
-true "$0: --------------------"
+main() {
+  set -x
+  set -o errexit
+  set -o nounset
+  set -o pipefail
+  set -o errtrace
+  shopt -s inherit_errexit
+  shopt -s shift_verbose
+  export LC_ALL=C
 
-true "$0: END"
+  MYDIR="$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" && pwd )"
+  cd -- "${MYDIR}"
+  cd ..
+
+  true "$0: START"
+
+  true "$0: checklist..."
+  df -h
+  sleep 2
+
+  ## Debugging.
+  whoami
+  ls -la
+  pwd
+
+  if [ "${CI:-}" = "true" ]; then
+    ## fetch/merge git submodules
+    ## CI testing of 'derivative-update'.
+    derivative_update_args=()
+    previous_arg=""
+    for arg_item in "$@"; do
+      case "${previous_arg}" in
+        --allow-uncommitted|--allow-untagged)
+          derivative_update_args+=( "${previous_arg}" "${arg_item}" )
+          ;;
+      esac
+      previous_arg="${arg_item}"
+    done
+    ./derivative-update --update-only "${derivative_update_args[@]}"
+  fi
+
+  true "$0: --------------------"
+  ./help-steps/dm-build-official-one "$@"
+  true "$0: --------------------"
+
+  true "$0: END"
+}
+
+## Only auto-run when executed, not when sourced (unit tests source it).
+if was_executed "${BASH_SOURCE[0]}"; then
+  main "$@"
+fi
