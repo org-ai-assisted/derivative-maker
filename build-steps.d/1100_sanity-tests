@@ -701,7 +701,15 @@ main() {
    check-build-primitives "$@"
    check-copy-vms-into-raw "$@"
 
-   "${dist_source_help_steps_folder}/git_sanity_test" --mode all --context "main repo"
+   ## git_sanity_test is flavor-independent (verifies git commit/signature
+   ## state, not build config). dm-build-official-one runs it once up front and
+   ## passes --skip-git-check true to the per-flavor passes to avoid
+   ## re-verifying the same tree N times. Default (unset) = run.
+   if [ "${dist_build_skip_git_check:-}" = "true" ]; then
+      true "${bold}${cyan}INFO: --skip-git-check: git tree already verified this session, skipping git_sanity_test.${reset}"
+   else
+      "${dist_source_help_steps_folder}/git_sanity_test" --mode all --context "main repo"
+   fi
 
    true
 }
