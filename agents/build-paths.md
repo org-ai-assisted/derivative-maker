@@ -246,3 +246,6 @@ the trap to remember when adding a variable the build must see.
 - Reproducibility: `4350` does not run, and comparing two dry-run images would
   compare two 1M placeholders.
 - Any real upload.
+
+A dry-run build IS, however, a real importable empty-disk image -- the basis of the
+`dist-installer-cli --dev` fixture. See `empty-image.md` for building + publishing it.
