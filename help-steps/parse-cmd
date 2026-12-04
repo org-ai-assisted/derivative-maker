@@ -228,7 +228,7 @@ Advanced Options:
     ${architecture_all_list[*]}
     (Note: amd64 also works with most Intel CPUs.)
   --debug [true|false]            : Does not disable verbose/debug (xtrace) during help-steps pre, variables and parse-cmd.
-  --dry-run [true|false]          : Does not actually build real images. Just an empty text file. Useful for debugging dm-prepare-release script.
+  --dry-run [true|false]          : Builds real images with an empty (blank) disk, no OS or packages installed. Fast, and the basis of the dist-installer-cli '--dev' empty fixture. Such builds are never auto-uploaded (treated as non-publishable; see the fail-closed rsync guard in variables.d/35_rsync.bsh). (default: false).
   --upload [true|false]           : Actually upload built images to the distribution server (needs ~/.ssh). Default false: the full upload code path runs with rsync simulated, so no credentials are needed.
   --unsupported-os [true|false]   : Skip the build-host operating system / codename sanity check. NOT for release builds; for dev / AI / CI smoke tests on non-Debian hosts only.
 
