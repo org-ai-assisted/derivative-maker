@@ -242,7 +242,7 @@ fi
 run_cmd ./build-steps.d/*_early-build-setup "${build_args[@]}" --target iso "${multi_target_args[@]}" --flavor source "$@"
 
 ############################################################
-## Phase 1: per-flavor sanity tests.
+## Phase 1: sanity tests.
 ############################################################
 
 ## '--target windows' is omitted from some of the commands below; when used
@@ -250,6 +250,14 @@ run_cmd ./build-steps.d/*_early-build-setup "${build_args[@]}" --target iso "${m
 ## Authenticode verify that fetches CRLs over the network at verify time.
 ## This breaks offline builds. These files should be manually populated for an
 ## offline build.
+
+## git_sanity_test (commit/signature verification) is flavor-independent, so run
+## it ONCE here -- before any per-flavor pass -- and tell those passes to skip it
+## via --skip-git-check true (distinct from --skip-sanity-tests, which skips the
+## whole step). The per-flavor *_sanity-tests runs below keep their
+## flavor/target-specific environment checks. Runs after Phase 0
+## early-build-setup, which installs the sq/sq-git tooling git_sanity_test needs.
+run_cmd ./help-steps/git_sanity_test --mode all --context "main repo" "$@"
 
 for flavor_item in "${flavors_list[@]}"; do
   ## Sanity-test the target(s) actually built for this flavor. A non-empty
@@ -259,7 +267,7 @@ for flavor_item in "${flavors_list[@]}"; do
   ## ISO-only build) would otherwise leave NO --target and parse-cmd rejects it
   ## ("--target must be ..."); handle that per-flavor in the else branch.
   if [ "${#multi_target_args[@]}" -gt 0 ]; then
-    run_cmd ./build-steps.d/*_sanity-tests "${build_args[@]}" "${multi_target_args[@]}" --flavor "${flavor_item}" "$@"
+    run_cmd ./build-steps.d/*_sanity-tests "${build_args[@]}" "${multi_target_args[@]}" --flavor "${flavor_item}" --skip-git-check true "$@"
   else
     ## Empty multi_target_args = ISO-only build. Only the Kicksecure ISO flavors
     ## (same gate as Phase 3 below) actually get an ISO build here, so sanity-test
@@ -269,7 +277,7 @@ for flavor_item in "${flavors_list[@]}"; do
     ## need to be build first"), so skip their no-op sanity call.
     case "${flavor_item:-}" in
       kicksecure-lxqt|kicksecure-ci-tiny-do-not-use)
-        run_cmd ./build-steps.d/*_sanity-tests "${build_args[@]}" --target iso --flavor "${flavor_item}" "$@"
+        run_cmd ./build-steps.d/*_sanity-tests "${build_args[@]}" --target iso --flavor "${flavor_item}" --skip-git-check true "$@"
         ;;
       *)
         true "INFO: ${flavor_item}: no image built in ISO-only config; skipping its sanity-test."
