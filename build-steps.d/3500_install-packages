@@ -524,13 +524,26 @@ ${dist_build_script_skip_package_install}${reset}"
    ## installation of a kernel, which is undesirable in containers.
    pkg-add-to-install-list tirdad
 
-   ## debsbom is packaged in Debian trixie-backports only and is carried into the
-   ## local build repository by build-steps.d/*_create-debian-packages. Install it
-   ## explicitly here (resolved from the local repo) so it ships in the image for
-   ## the build-time SBOM hook and the runtime derivative-sbom tool, WITHOUT a
-   ## meta-package Depends that end-user apt cannot satisfy (backports is not
-   ## enabled on end-user systems).
-   pkg-add-to-install-list debsbom
+   ## The chroot-post.d SBOM hook (76_sbom -> derivative-sbom) runs in every
+   ## flavor and must succeed. It needs debsbom AND its CycloneDX backend
+   ## python3-cyclonedx-lib. dist-general-cli Depends the backend, but a minimal
+   ## flavor (kicksecure-ci-tiny-do-not-use) does not pull dist-general-cli and the
+   ## chroot install runs --no-install-recommends, so install the backend here.
+   ## It is in trixie main, always resolvable -- let it fail loud if ever absent.
+   pkg-add-to-install-list python3-cyclonedx-lib
+
+   ## debsbom is trixie-backports only, carried into the local build repository by
+   ## build-steps.d/*_create-debian-packages -- NOT a meta-package Depends that
+   ## end-user apt cannot satisfy (backports is not enabled on end-user systems).
+   ## Install it only when resolvable: a build that does not populate the local
+   ## repo (e.g. --remote-derivative-packages true) carries no debsbom, and an
+   ## unconditional install would abort pkg-list-install. Same probe idiom as the
+   ## EFI weak-recommended list above.
+   if chroot_run apt-get-noninteractive "${DIST_APTGETOPT[@]}" ${apt_sourcelist_empty} ${apt_sourceparts} ${apt_unattended_opts} --yes --dry-run install debsbom &>/dev/null ; then
+      pkg-add-to-install-list debsbom
+   else
+      true "INFO: debsbom not resolvable from this build's sources; not installing."
+   fi
 
    ## firmware-nonfreedom{,-noarch} cannot be listed in metapackages, as it is
    ## in the non-free pocket.
