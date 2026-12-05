@@ -162,11 +162,34 @@ if [ "${dist_build_sources_list_debian_forky_backports:-}" = "" ]; then
 fi
 
 if [ "${dist_build_sources_list_debian_trixie_backports:-}" = "" ]; then
+   ## Freshness selects the backports sources file too: 'frozen' pins the same
+   ## snapshot.debian.org timestamp as the primary Debian source (reproducible
+   ## builds), 'current' tracks the live mirror. debsbom is fetched from here (only
+   ## in trixie-backports), so a frozen build must freeze it as well, or the image
+   ## is no longer bit-reproducible.
+   dist_build_apt_freshness_selected="${dist_build_apt_freshness:-current}"
    if [ "${dist_build_sources_clearnet_or_onion:-}" = "clearnet" ]; then
-      dist_build_sources_list_debian_trixie_backports="${source_code_folder_dist}/build_sources/debian_trixie_backports_current_clearnet.sources"
-   else
+      dist_build_sources_list_debian_trixie_backports="${source_code_folder_dist}/build_sources/debian_trixie_backports_${dist_build_apt_freshness_selected}_clearnet.sources"
+   else ## onion sources requested
+      if [ "${dist_build_apt_freshness_selected}" = "frozen" ]; then
+         ## snapshot.debian.org doesn't have an onion repo.
+         error "onion + frozen sources is not supported; use --connection clearnet for a frozen/reproducible build"
+      fi
       dist_build_sources_list_debian_trixie_backports="${source_code_folder_dist}/build_sources/debian_trixie_backports_current_onion.sources"
    fi
+fi
+
+if [ -f "${dist_build_sources_list_debian_trixie_backports}.in" ] \
+  && [ "${dist_build_apt_freshness:-current}" = 'frozen' ]; then
+  ## Template: replace XXX_TS_XXX with the frozen snapshot timestamp (same pin as the
+  ## primary source above) calculated from frozen-snapshot-timestamp.
+  if [ -z "${dist_frozen_snapshot_pin:-}" ]; then
+    error 'No frozen snapshot pin timestamp, but frozen build requested. Please report this bug!'
+  fi
+
+  sed "s/XXX_TS_XXX/$(date --utc --date="@${dist_frozen_snapshot_pin:-no_frozen_timestamp}" '+%Y%m%dT%H%M%SZ')/g" \
+    < "${dist_build_sources_list_debian_trixie_backports}.in" \
+    | tee "${dist_build_sources_list_debian_trixie_backports}" >/dev/null
 fi
 
 if [ "${build_remote_repo_enable:-}" = "true" ]; then
