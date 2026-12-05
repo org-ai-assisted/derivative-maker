@@ -17,6 +17,23 @@ if ! declare -F was_executed >/dev/null; then
   exit 1
 fi
 
+## CI testing of 'derivative-update': forward only the --allow-uncommitted /
+## --allow-untagged tolerances from the build argv, then fetch/merge submodules.
+## Top-level (not nested in main) so the dist-ai regression test can source this
+## file and drive it directly.
+ci_derivative_update() {
+  local derivative_update_args=() previous_arg="" arg_item
+  for arg_item in "$@"; do
+    case "${previous_arg}" in
+      --allow-uncommitted|--allow-untagged)
+        derivative_update_args+=( "${previous_arg}" "${arg_item}" )
+        ;;
+    esac
+    previous_arg="${arg_item}"
+  done
+  ./derivative-update --update-only "${derivative_update_args[@]}"
+}
+
 main() {
   set -x
   set -o errexit
@@ -43,19 +60,7 @@ main() {
   pwd
 
   if [ "${CI:-}" = "true" ]; then
-    ## fetch/merge git submodules
-    ## CI testing of 'derivative-update'.
-    derivative_update_args=()
-    previous_arg=""
-    for arg_item in "$@"; do
-      case "${previous_arg}" in
-        --allow-uncommitted|--allow-untagged)
-          derivative_update_args+=( "${previous_arg}" "${arg_item}" )
-          ;;
-      esac
-      previous_arg="${arg_item}"
-    done
-    ./derivative-update --update-only "${derivative_update_args[@]}"
+    ci_derivative_update "$@"
   fi
 
   true "$0: --------------------"
