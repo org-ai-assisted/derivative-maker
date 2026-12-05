@@ -103,6 +103,24 @@ while [ "$#" -ge 1 ]; do
       forwarded_args+=( "${1}" "${2}" )
       shift 2
       ;;
+    --skip-sanity-tests)
+      ## Parsed here (not only in parse-cmd) so the up-front git_sanity_test can
+      ## honor it: --skip-sanity-tests skips build-steps.d/*_sanity-tests INCLUDING
+      ## git_sanity_test. Re-forwarded so downstream parse-cmd still sees it.
+      case "${2:-}" in
+        true|false)
+          dist_build_skip_sanity_tests="${2}"
+          ;;
+        '')
+          die 1 '--skip-sanity-tests requires an argument!'
+          ;;
+        *)
+          die 1 "--skip-sanity-tests only accepts 'true' or 'false' as arguments!"
+          ;;
+      esac
+      forwarded_args+=( "${1}" "${2}" )
+      shift 2
+      ;;
     --show-steps)
       export TESTING_MODE=1
       shift
@@ -265,7 +283,14 @@ run_cmd ./build-steps.d/*_early-build-setup "${build_args[@]}" --target iso "${m
 ## whole step). The per-flavor *_sanity-tests runs below keep their
 ## flavor/target-specific environment checks. Runs after Phase 0
 ## early-build-setup, which installs the sq/sq-git tooling git_sanity_test needs.
-run_cmd ./help-steps/git_sanity_test --mode all --context "main repo" "$@"
+## --skip-sanity-tests true skips this too (that flag's contract: skip
+## build-steps.d/*_sanity-tests INCLUDING git_sanity_test); --skip-git-check does
+## NOT gate it -- this IS the single git check the per-flavor passes rely on.
+if [ "${dist_build_skip_sanity_tests:-}" = "true" ]; then
+  true "INFO: --skip-sanity-tests true: skipping the up-front git_sanity_test too."
+else
+  run_cmd ./help-steps/git_sanity_test --mode all --context "main repo" "$@"
+fi
 
 for flavor_item in "${flavors_list[@]}"; do
   ## Sanity-test the target(s) actually built for this flavor. A non-empty
