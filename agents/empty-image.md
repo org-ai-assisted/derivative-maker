@@ -2,7 +2,7 @@
 
 `dist-installer-cli --dev` downloads a deliberately EMPTY image -- a valid, importable VM
 image with a blank disk and no OS -- as a fast download/verify/import smoke-test fixture. It
-is published at a fixed "frozen" version (currently `18.0.9.5`) and signed with the real
+is published at a fixed "frozen" version (currently `18.2.4.3`) and signed with the real
 release key, exactly like a normal release.
 
 There is NO separate "empty" flavor or target. The empty image IS a `--dry-run true` build:
@@ -12,9 +12,9 @@ packages, no rootfs). See `build-paths.md` for which build steps run vs skip und
 ## What `--dev` expects (the invariant the fixture must meet)
 
 - Published at the exact per-hypervisor name/path/version that `dist-installer-cli --dev`
-  computes, e.g. version `18.0.9.5`:
-  - VirtualBox: `https://download.whonix.org/ova/18.0.9.5/Whonix-LXQt-18.0.9.5.Intel_AMD64.ova`
-  - KVM:        `https://download.whonix.org/libvirt/18.0.9.5/Whonix-LXQt-18.0.9.5.Intel_AMD64.qcow2.libvirt.xz`
+  computes, e.g. version `18.2.4.3`:
+  - VirtualBox: `https://download.whonix.org/ova/18.2.4.3/Whonix-LXQt-18.2.4.3.Intel_AMD64.ova`
+  - KVM:        `https://download.whonix.org/libvirt/18.2.4.3/Whonix-LXQt-18.2.4.3.Intel_AMD64.qcow2.libvirt.xz`
 - Signed with the REAL release key (`--dev` does not relax verification), so the image and
   whatever signature/checksum companions the client fetches all verify -- exactly like a
   normal release. Disk size / OS contents are NOT checked, so a blank disk is fine.
@@ -35,14 +35,14 @@ Fixed version via env; empty disk via `--dry-run true`; targets via
 VirtualBox-in-cowbuilder chroot). Unified Whonix fixture:
 
     cd ~/derivative-maker
-    export dist_build_version=18.0.9.5
+    export dist_build_version=18.2.4.3
     export flavors_list='whonix-gateway-lxqt whonix-workstation-lxqt'
     export dist_build_multi_target_list='virtualbox qcow2'
     ./help-steps/dm-build-official --freshness frozen --dry-run true
 
 Kicksecure-CLI fixture (single vsys): `flavors_list='kicksecure-cli'`, same otherwise.
 
-Artifacts land in the version-derived binary folder for `18.0.9.5`, already signed
+Artifacts land in the version-derived binary folder for `18.2.4.3`, already signed
 (`5200_prepare-release` -> `dm-prepare-release`: real tar+xz, 2-vsys `VBoxManage export`,
 torrent, sha512, `sq`/signify). Real-key signing is the key-holder's step.
 
@@ -53,10 +53,10 @@ A `--dry-run` build is fail-closed NON-publishable: `variables.d/35_rsync.bsh` f
 `--upload true`. So the build above never uploads; it only produces + signs the files.
 
 Publish with a FRESH `dm-upload-images` invocation that does NOT set `build_dry_run`, over the
-already-produced version-`18.0.9.5` artifacts (needs `~/.ssh` upload credential):
+already-produced version-`18.2.4.3` artifacts (needs `~/.ssh` upload credential):
 
     cd ~/derivative-maker
-    export dist_build_version=18.0.9.5
+    export dist_build_version=18.2.4.3
     dm-upload-images --flavor whonix-workstation-lxqt \
        --target virtualbox --target qcow2 \
        --arch amd64 --freshness frozen --repo true --upload true
