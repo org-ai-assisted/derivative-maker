@@ -210,8 +210,10 @@ download_packages_from_debian_forky_backports() {
 }
 
 ## debsbom is only in trixie-backports (its dependencies are in trixie main).
-## Carry it into our repository so every image can ship it (as the on-demand
-## live-SBOM tool) and the chroot-post.d SBOM hook can run it at build time.
+## Carry it into our local build repository so build-steps.d/*_install-packages
+## can install it explicitly into every image (for the chroot-post.d SBOM hook at
+## build time and the on-demand live-SBOM tool at runtime). It is NOT a
+## meta-package Depends: end-user apt has no backports source to satisfy one.
 download_packages_from_debian_trixie_backports() {
    available_architectures_for_download_only_list="all"
    dist_build_special_packages_chroot_script="${dist_source_help_steps_folder}/repo_download_chroot_script"

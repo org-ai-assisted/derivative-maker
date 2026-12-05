@@ -524,6 +524,14 @@ ${dist_build_script_skip_package_install}${reset}"
    ## installation of a kernel, which is undesirable in containers.
    pkg-add-to-install-list tirdad
 
+   ## debsbom is packaged in Debian trixie-backports only and is carried into the
+   ## local build repository by build-steps.d/*_create-debian-packages. Install it
+   ## explicitly here (resolved from the local repo) so it ships in the image for
+   ## the build-time SBOM hook and the runtime derivative-sbom tool, WITHOUT a
+   ## meta-package Depends that end-user apt cannot satisfy (backports is not
+   ## enabled on end-user systems).
+   pkg-add-to-install-list debsbom
+
    ## firmware-nonfreedom{,-noarch} cannot be listed in metapackages, as it is
    ## in the non-free pocket.
    if [ "${dist_build_type:-}" = 'host' ] && [ "${build_freedom_only:-}" = 'false' ]; then
