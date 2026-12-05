@@ -33,3 +33,4 @@ docker/logs/
 # ignore generated frozen sources files
 build_sources/debian_stable_frozen_clearnet.sources
 build_sources/debian_stable_frozen_direct_clearnet.sources
+build_sources/debian_trixie_backports_frozen_clearnet.sources

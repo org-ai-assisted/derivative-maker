@@ -1,0 +1,36 @@
+## Copyright (C) 2012 - 2026 ENCRYPTED SUPPORT LLC <adrelanos@whonix.org>
+## See the file COPYING for copying conditions.
+
+## Using specific codenames (for example: "trixie") rather than generic code
+## names (for example: "stable") because grml-debootstrap did not support
+## generic code names for --release. See also:
+## github.com/grml/grml-debootstrap/issues/37
+
+## Frozen (snapshot.debian.org) variant of the trixie-backports build source, for
+## reproducible builds. debsbom is only in trixie-backports (its dependencies are in
+## trixie main); see build-steps.d/*_create-debian-packages
+## download_packages_from_debian_trixie_backports. XXX_TS_XXX is replaced at build time
+## (variables.d/55_apt-sources.bsh) with the SAME frozen snapshot timestamp as the
+## primary Debian source, so the whole build resolves against one snapshot.
+
+## Using http://snapshot.debian.org/ to create verifiable builds.
+##
+## 1. Go to for example:
+##    - http://snapshot.debian.org/archive/debian/
+## 2. Then for example click on 2013 09
+##    - http://snapshot.debian.org/archive/debian/?year=2013&month=10
+## 3. Scroll down and for example click on 2013-09-19 21:48:59
+##    - http://snapshot.debian.org/archive/debian/20130919T214859Z/
+## 4. See note below!
+
+## We intentionally don't use Check-Valid-Until=false here, it has to be set
+## in APTGETOPT to work in all situations.
+
+## Added deb-src so source package can also be downloaded.
+
+Types: deb deb-src
+URIs: http://127.0.0.1:9977/debian-frozen/XXX_TS_XXX
+Suites: trixie-backports
+Components: main contrib non-free non-free-firmware
+Enabled: yes
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
