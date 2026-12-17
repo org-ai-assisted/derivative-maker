@@ -127,8 +127,11 @@ export dist_source_parentdir
 default_if_empty dist_source_help_steps_folder "${source_code_folder_dist}/help-steps"
 export dist_source_help_steps_folder
 
-default_if_empty str_replace_tool "${HELPER_SCRIPTS_PATH}/usr/bin/str_replace"
-default_if_empty str_replace_many_tool "${HELPER_SCRIPTS_PATH}/usr/bin/str-replace-many"
+## Bare names: resolve via PATH (this tree's usr/bin is prepended by
+## help-steps/variables before this file is sourced), so a /usr/local/bin admin
+## drop-in shadows them. An explicit *_tool override still wins (default_if_empty).
+default_if_empty str_replace_tool "str_replace"
+default_if_empty str_replace_many_tool "str-replace-many"
 
 ## All Debian architectures plus the literal 'source'. 'source' is a
 ## valid Debian "architecture" value referring to source packages.

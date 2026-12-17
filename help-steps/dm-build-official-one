@@ -4,6 +4,13 @@
 ## See the file COPYING for copying conditions.
 
 HELPER_SCRIPTS_PATH="$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" && pwd )/../packages/kicksecure/helper-scripts"
+
+## Point PATH + PYTHONPATH at this tree so bare helper names resolve here and the
+## in-tree Python helpers find their modules. Single source of truth, shared with
+## run-via-helper-scripts.
+# shellcheck source=../packages/kicksecure/helper-scripts/usr/libexec/helper-scripts/helper-scripts-env.bsh
+source "${HELPER_SCRIPTS_PATH}/usr/libexec/helper-scripts/helper-scripts-env.bsh"
+
 ## provides was_executed
 # shellcheck source=../packages/kicksecure/helper-scripts/usr/libexec/helper-scripts/check_runtime.bsh
 source "${HELPER_SCRIPTS_PATH}"/usr/libexec/helper-scripts/check_runtime.bsh || true
