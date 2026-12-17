@@ -54,8 +54,11 @@ gpg_key_create() {
 
    ## '~/.gnupg' must exist for the 'sq' keystore/signing calls below under Qubes
    ## split-gpg-2.
-   # shellcheck disable=SC2174
-   mkdir --parents --mode=0700 -- "${HOME}/.gnupg"
+   ## Neither '~/.gnupg' nor the sq keystore ('~/.local/share/sequoia') needs
+   ## build-slot qualification: the build signing key is provisioned once (the
+   ## idempotent 'sq key generate' below, guarded by the 'sq cert list' skip) and
+   ## only read/signed-with afterwards, so concurrent build slots share it safely.
+   install --directory --mode=0700 -- "${HOME}/.gnupg"
 
    if sq cert list --cert-email "${DEBEMAIL}" &>/dev/null ; then
       true "INFO: OpenPGP key with uid DEBEMAIL ${DEBEMAIL} already exists. Skipping OpenPGP key creation, ok."
@@ -157,8 +160,7 @@ openpgp_policy_setup() {
    fi
 
    sq_git_temp_dir="${binary_build_folder_dist}/sq-git-temp"
-   mkdir --parents -- "${sq_git_temp_dir}"
-   chmod -- 0700 "${sq_git_temp_dir}"
+   install --directory --mode=0700 -- "${sq_git_temp_dir}"
 
    ## Email-scoped (vs --all): --all would authorize every cert in
    ## the local store (test, rotated, unrelated) as project-
@@ -196,8 +198,7 @@ openpgp_policy_setup() {
       true "INFO: ${openpgp_policy_file_user} already exists; refusing to clobber. Delete to re-derive from scratch ${policy_temp_file}."
    else
       true "INFO: committing scratch policy -> ${openpgp_policy_file_user}"
-      mkdir --parents -- "${openpgp_policy_dir_user}"
-      chmod -- 0700 "${openpgp_policy_dir_user}"
+      install --directory --mode=0700 -- "${openpgp_policy_dir_user}"
       cp -- "${policy_temp_file}" "${openpgp_policy_file_user}"
       chmod -- 0600 "${openpgp_policy_file_user}"
    fi
