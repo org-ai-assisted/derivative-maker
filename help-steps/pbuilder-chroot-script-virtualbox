@@ -158,7 +158,13 @@ success="true"
 ## (unwanted/non-functional in a chroot). One source of truth for the layout; the plain dir is
 ## all lockfile.sh's own guard requires (exists, non-symlink, caller-owned). --uid takes the
 ## account name directly; the primitive resolves it to the numeric uid lockfile.sh locks under.
-/usr/libexec/helper-scripts/per-uid-runtime-mount --mkdir-only --path /run/flocker --uid "dm-vbox-temp"
+##
+## per-uid-runtime-mount sources its sibling check_runtime.bsh via
+## "${HELPER_SCRIPTS_PATH:-}"/usr/libexec/helper-scripts/. Here HELPER_SCRIPTS_PATH
+## is inherited from the build HOST (a source-tree path absent inside the chroot),
+## so clear it for this call: resolve to the chroot's /usr copy that
+## 1300_cowbuilder-setup stages next to the primitive.
+HELPER_SCRIPTS_PATH="" /usr/libexec/helper-scripts/per-uid-runtime-mount --mkdir-only --path /run/flocker --uid "dm-vbox-temp"
 
 if ! sudo --non-interactive -u "dm-vbox-temp" OPENSSL_ia32cap=0 DIST_APTGETOPT_SERIALIZED="${DIST_APTGETOPT_SERIALIZED}" bash -x /usr/bin/dist-installer-cli-standalone "${dist_installer_cli_arguments[@]}" ; then
   success=false
