@@ -29,6 +29,13 @@ export source_code_folder_dist
 [ -n "${HELPER_SCRIPTS_PATH:-}" ] || HELPER_SCRIPTS_PATH="${source_code_folder_dist}/packages/kicksecure/helper-scripts"
 export HELPER_SCRIPTS_PATH
 
+## Point PATH + PYTHONPATH at this tree so bare helper names resolve here and the
+## in-tree Python helpers find their modules. Exported, so descendant build steps
+## inherit it even when they source no helper lib. Single source of truth, shared
+## with run-via-helper-scripts; idempotent (variables is re-sourced).
+# shellcheck source=../packages/kicksecure/helper-scripts/usr/libexec/helper-scripts/helper-scripts-env.bsh
+source "${HELPER_SCRIPTS_PATH}/usr/libexec/helper-scripts/helper-scripts-env.bsh"
+
 # shellcheck source=../packages/kicksecure/helper-scripts/usr/libexec/helper-scripts/strings.bsh
 source "${HELPER_SCRIPTS_PATH}"/usr/libexec/helper-scripts/strings.bsh
 

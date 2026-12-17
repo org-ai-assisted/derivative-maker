@@ -12,9 +12,17 @@ set -o pipefail
 set -o errtrace
 shopt -s inherit_errexit
 shopt -s shift_verbose
+export LC_ALL=C
 
 HELPER_SCRIPTS_PATH="$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" && pwd )/../packages/kicksecure/helper-scripts"
 export HELPER_SCRIPTS_PATH
+
+## Point PATH + PYTHONPATH at this tree so bare helper names resolve here and the
+## in-tree Python helpers find their modules. Single source of truth, shared with
+## run-via-helper-scripts.
+# shellcheck source=../packages/kicksecure/helper-scripts/usr/libexec/helper-scripts/helper-scripts-env.bsh
+source "${HELPER_SCRIPTS_PATH}/usr/libexec/helper-scripts/helper-scripts-env.bsh"
+
 source "${HELPER_SCRIPTS_PATH}/usr/libexec/helper-scripts/check_runtime.bsh" || true
 if ! declare -F was_executed >/dev/null; then
    printf '%s\n' "$0: ERROR: cannot source check_runtime.bsh!" >&2
@@ -28,8 +36,8 @@ else
 fi
 
 if [ "${mount_raw_was_sourced}" = 'false' ]; then
-   set -x
-   set -e
+   set -o xtrace
+   set -o errexit
 
    true "INFO: Currently running script: ${BASH_SOURCE[0]} $*"
 

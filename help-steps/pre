@@ -42,6 +42,12 @@ true "${BASH_SOURCE[0]} INFO: begin"
 HELPER_SCRIPTS_PATH="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )/../packages/kicksecure/helper-scripts"
 export HELPER_SCRIPTS_PATH
 
+## Point PATH + PYTHONPATH at this tree so bare helper names resolve here and the
+## in-tree Python helpers find their modules. Single source of truth, shared with
+## run-via-helper-scripts.
+# shellcheck source=../packages/kicksecure/helper-scripts/usr/libexec/helper-scripts/helper-scripts-env.bsh
+source "${HELPER_SCRIPTS_PATH}/usr/libexec/helper-scripts/helper-scripts-env.bsh"
+
 test -d "${HELPER_SCRIPTS_PATH}"
 if ! test -e "${HELPER_SCRIPTS_PATH}/.git"; then
    error "Folder '${HELPER_SCRIPTS_PATH}/.git' does not exist! Need to run...?
