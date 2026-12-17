@@ -236,25 +236,28 @@ cowbuilder_setup_do() {
       ${SUDO_TO_ROOT} mkdir --parents -- "${base_folder}/etc/dracut.conf.d"
       ${SUDO_TO_ROOT} -- cp --verbose -- "${source_dracut_disable_config_snippet}" "${base_folder}/etc/dracut.conf.d"
 
-      ## Make the chroot's hostname (shared with the build host via the UTS namespace) resolvable
-      ## for sudo. The cowbuilder '--execute' path -- unlike pbuilder-buildpackage, which synthesizes
-      ## /etc/hosts into its throwaway buildplace -- never populates it, and the bootstrapped base maps
-      ## only 'localhost', so sudo warns 'unable to resolve host <name>' and dist-installer-cli's strict
-      ## get_su_cmd (pbuilder-chroot-script-virtualbox) treats that stderr as a FATAL error and aborts.
-      ## Map the hostname to loopback in the BASE so every --execute script inherits a resolvable name.
+      ## Make the build hostname (shared with the chroot via the UTS namespace) resolvable for
+      ## in-chroot sudo. On 'cowbuilder --execute', pbuilder's copy_local_configuration sets the
+      ## chroot's /etc/hosts from the build system's /etc/hosts (or $CONFDIR/hosts) when one exists,
+      ## else leaves the debootstrapped base file, which maps only 'localhost'. (pbuilder-buildpackage
+      ## instead synthesizes a hostname line, so normal package builds never hit this.) With no local
+      ## /etc/hosts on the build system -- our case -- the chroot keeps that base file, so in-chroot
+      ## sudo warns 'unable to resolve host <name>' and dist-installer-cli's strict get_su_cmd aborts.
+      ## Map the hostname to loopback in the BASE so the fallback resolves it. Match the hostname as an
+      ## exact whitespace-delimited field (awk), never a regex, so a dotted name cannot false-match.
       ##
-      ## Plain write (not a bind-mount) ON PURPOSE: this is the scratch PACKAGE-BUILD chroot, whose
-      ## /etc/hosts reaches neither the image nor any .deb. The image rootfs is built separately
-      ## (help-steps/chroot-raw), which read-only-MOUNTS hosts/hostname/resolv.conf -- where NOT baking
-      ## host identity into the shipped rootfs matters, so mount is right there -- and sanity-compares
-      ## against the packaged whonix-base-files/etc/hosts.whonix; a .deb ships its own files from source,
-      ## never the build env's /etc/hosts. The hostname is already in this base's /etc/hostname, so the
-      ## entry duplicates info the base already holds. A transient mount HERE would need an execute
-      ## wrapper + mount/umount/trap torn down before --save-after-login: materially more machinery for
-      ## zero artifact benefit. Idempotent.
+      ## Plain write (not a bind-mount) ON PURPOSE: scratch PACKAGE-BUILD chroot, whose /etc/hosts
+      ## reaches neither the image (built separately by help-steps/chroot-raw, which read-only-MOUNTS
+      ## hosts/hostname/resolv.conf -- mount is right there, to keep host identity out of the shipped
+      ## rootfs -- and installs the packaged whonix-base-files/etc/hosts.whonix) nor any .deb (packages
+      ## ship their own files). The hostname is already in this base's /etc/hostname. A transient mount
+      ## here would need an execute wrapper + mount/umount/trap before --save-after-login: more
+      ## machinery, zero artifact benefit. Idempotent.
       local build_system_hostname_for_hosts
       build_system_hostname_for_hosts="$(hostname)"
-      if ! ${SUDO_TO_ROOT} grep --quiet --extended-regexp "[[:space:]]${build_system_hostname_for_hosts}([[:space:]]|$)" -- "${base_folder}/etc/hosts" ; then
+      ## $field_index / NF / found are awk variables, not shell expansions.
+      # shellcheck disable=SC2016
+      if ! ${SUDO_TO_ROOT} awk -v hostname_field="${build_system_hostname_for_hosts}" '{ for (field_index=2; field_index<=NF; field_index++) if ($field_index == hostname_field) { found=1; exit } } END { exit !found }' "${base_folder}/etc/hosts" ; then
          true "INFO: mapping build hostname '${build_system_hostname_for_hosts}' to loopback in cowbuilder base /etc/hosts."
          printf '%s\n' "127.0.1.1 ${build_system_hostname_for_hosts}" | ${SUDO_TO_ROOT} tee --append -- "${base_folder}/etc/hosts" >/dev/null
       fi
