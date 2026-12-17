@@ -286,6 +286,14 @@ cowbuilder_setup_do() {
       ${SUDO_TO_ROOT} cp -- "${per_uid_runtime_mount_dist_source}" "${base_folder}/usr/libexec/helper-scripts/per-uid-runtime-mount"
       ${SUDO_TO_ROOT} chmod 0755 -- "${base_folder}/usr/libexec/helper-scripts/per-uid-runtime-mount"
 
+      ## per-uid-runtime-mount hard-sources its sibling check_runtime.bsh; stage it
+      ## too, or the primitive aborts ("cannot source check_runtime.bsh!") in the
+      ## chroot (base has no helper-scripts yet). pbuilder-chroot-script-virtualbox
+      ## clears the host HELPER_SCRIPTS_PATH so the primitive resolves to this copy.
+      check_runtime_dist_source="${source_code_folder_dist}/packages/kicksecure/helper-scripts/usr/libexec/helper-scripts/check_runtime.bsh"
+      ${SUDO_TO_ROOT} cp -- "${check_runtime_dist_source}" "${base_folder}/usr/libexec/helper-scripts/check_runtime.bsh"
+      ${SUDO_TO_ROOT} chmod 0644 -- "${base_folder}/usr/libexec/helper-scripts/check_runtime.bsh"
+
       cowbuilder_script_list=()
       cowbuilder_script_list+=("${dist_build_pbuilder_main_chroot_script}")
 
