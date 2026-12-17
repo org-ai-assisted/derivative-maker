@@ -236,6 +236,29 @@ cowbuilder_setup_do() {
       ${SUDO_TO_ROOT} mkdir --parents -- "${base_folder}/etc/dracut.conf.d"
       ${SUDO_TO_ROOT} -- cp --verbose -- "${source_dracut_disable_config_snippet}" "${base_folder}/etc/dracut.conf.d"
 
+      ## Make the chroot's hostname (shared with the build host via the UTS namespace) resolvable
+      ## for sudo. The cowbuilder '--execute' path -- unlike pbuilder-buildpackage, which synthesizes
+      ## /etc/hosts into its throwaway buildplace -- never populates it, and the bootstrapped base maps
+      ## only 'localhost', so sudo warns 'unable to resolve host <name>' and dist-installer-cli's strict
+      ## get_su_cmd (pbuilder-chroot-script-virtualbox) treats that stderr as a FATAL error and aborts.
+      ## Map the hostname to loopback in the BASE so every --execute script inherits a resolvable name.
+      ##
+      ## Plain write (not a bind-mount) ON PURPOSE: this is the scratch PACKAGE-BUILD chroot, whose
+      ## /etc/hosts reaches neither the image nor any .deb. The image rootfs is built separately
+      ## (help-steps/chroot-raw), which read-only-MOUNTS hosts/hostname/resolv.conf -- where NOT baking
+      ## host identity into the shipped rootfs matters, so mount is right there -- and sanity-compares
+      ## against the packaged whonix-base-files/etc/hosts.whonix; a .deb ships its own files from source,
+      ## never the build env's /etc/hosts. The hostname is already in this base's /etc/hostname, so the
+      ## entry duplicates info the base already holds. A transient mount HERE would need an execute
+      ## wrapper + mount/umount/trap torn down before --save-after-login: materially more machinery for
+      ## zero artifact benefit. Idempotent.
+      local build_system_hostname_for_hosts
+      build_system_hostname_for_hosts="$(hostname)"
+      if ! ${SUDO_TO_ROOT} grep --quiet --extended-regexp "[[:space:]]${build_system_hostname_for_hosts}([[:space:]]|$)" -- "${base_folder}/etc/hosts" ; then
+         true "INFO: mapping build hostname '${build_system_hostname_for_hosts}' to loopback in cowbuilder base /etc/hosts."
+         printf '%s\n' "127.0.1.1 ${build_system_hostname_for_hosts}" | ${SUDO_TO_ROOT} tee --append -- "${base_folder}/etc/hosts" >/dev/null
+      fi
+
       ## help-steps/pbuilder-hooks/G10sources_list_restore.bsh should have restored it already.
       ## `pbuilder` component `/usr/lib/pbuilder/pbuilder-createbuildenv`
       ## unfortunately runs function `installaptlines` after `${DEBOOTSTRAP}`,
