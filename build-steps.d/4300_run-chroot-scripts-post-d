@@ -113,15 +113,17 @@ generate_build_deps_sbom_fragment() {
    ## Capture rc so a generator failure becomes a clear build error, not an
    ## errexit trap on the '||' (which runs the function body with errexit off).
    gen_rc=0
-   ## --out-base: the trusted root the fragment must resolve WITHIN. Host-side, so a
-   ## package postinst that planted 'usr/share/sbom -> /root' in the rootfs cannot make
-   ## this write escape onto the host. CHROOT_FOLDER for a normal build; '/' for an
-   ## install-to-root build (CHROOT_FOLDER empty -- the host's own tree, nothing to escape).
+   ## No --out-base containment (and the generator takes no such flag): redirecting --out onto
+   ## the host would need a HOSTILE package postinst planting a symlink in the rootfs, which is
+   ## NOT in the build's threat model -- the packages assembled into the image are TRUSTED inputs
+   ## (their provenance is the supply-chain layer's job, not this generator's). Guarding a
+   ## host-side root write against the trusted build code it already runs is Threat-model-C
+   ## treadmill (same principal, full rights). SETTLED -- do NOT re-add --out-base. See
+   ## developer-meta-files/agents/security.md (Threat model C) and the threat-model skill.
    ${SUDO_TO_ROOT} "${source_code_folder_dist}/packages/kicksecure/helper-scripts/usr/libexec/helper-scripts/sbom-build-deps-fragment" \
       --distdir "${make_cowbuilder_dist_folder}" \
       --dpkg-status "${CHROOT_FOLDER}/var/lib/dpkg/status" \
       --out "${fragment}" \
-      --out-base "${CHROOT_FOLDER:-/}" \
       "${require_args[@]}" || gen_rc="$?"
 
    if [ "${gen_rc}" -ne 0 ]; then
