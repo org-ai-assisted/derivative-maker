@@ -266,6 +266,15 @@ if [ -n "${dist_build_multi_target_list+x}" ]; then
   done
 fi
 
+## Packages-only fast iteration (dist_build_only_packages set, e.g. via
+## `dm-image-build --only-packages`): build just those derivative .deb(s) into the local repo and
+## skip the raw base image (Phase 2 create-raw-image), the per-flavor image assembly (Phase 3) and
+## the source release + upload (Phase 4). The raw base is NOT a package-build prerequisite --
+## create-debian-packages builds inside the cowbuilder chroot (Phase 2 cowbuilder-setup) -- so
+## skipping it is safe and removes the slow grml-debootstrap from the iteration loop.
+packages_only="false"
+[ -z "${dist_build_only_packages:-}" ] || packages_only="true"
+
 ############################################################
 ## Phase 0: early build setup.
 ############################################################
@@ -339,7 +348,12 @@ run_cmd ./build-steps.d/*_local-dependencies "${build_args[@]}" --target iso --t
 
 ## '--flavor source' would lead to variable dist_build_hostname being unset.
 ## Therefore using '--flavor kicksecure-cli' to create a raw base image.
-run_cmd ./build-steps.d/*_create-raw-image "${build_args[@]}" --target iso "${multi_target_args[@]}" --flavor kicksecure-cli --base-image-role create "$@"
+## Skipped for packages-only: the raw base feeds Phase 3 image assembly, not the package build.
+if [ "${packages_only}" != "true" ]; then
+  run_cmd ./build-steps.d/*_create-raw-image "${build_args[@]}" --target iso "${multi_target_args[@]}" --flavor kicksecure-cli --base-image-role create "$@"
+else
+  true "INFO: ${BASH_SOURCE[0]}: packages-only (dist_build_only_packages set): skipping create-raw-image."
+fi
 
 ## '--target iso' is required to download calamares from backports.
 run_cmd ./build-steps.d/*_create-debian-packages "${build_args[@]}" --target iso "${multi_target_args[@]}" --flavor source --skip-published-packages true "$@"
@@ -358,26 +372,30 @@ reuse_shared_args=(
   --base-image-role consume
 )
 
-for flavor_item in "${flavors_list[@]}"; do
-  case "${flavor_item:-}" in
-    kicksecure-lxqt|kicksecure-ci-tiny-do-not-use)
-      ## ISO is built for Kicksecure LXQt and for the
-      ## kicksecure-ci-tiny-do-not-use boot-test flavor. Not for Kicksecure
-      ## CLI. Not yet for Whonix.
-      true "INFO: ISO build flavor."
-      run_cmd ./derivative-maker "${build_args[@]}" "${reuse_shared_args[@]}" --target iso --flavor "${flavor_item}" "$@"
-      ;;
-    *)
-      true "INFO: Non-ISO build flavor."
-      ;;
-  esac
+if [ "${packages_only}" != "true" ]; then
+  for flavor_item in "${flavors_list[@]}"; do
+    case "${flavor_item:-}" in
+      kicksecure-lxqt|kicksecure-ci-tiny-do-not-use)
+        ## ISO is built for Kicksecure LXQt and for the
+        ## kicksecure-ci-tiny-do-not-use boot-test flavor. Not for Kicksecure
+        ## CLI. Not yet for Whonix.
+        true "INFO: ISO build flavor."
+        run_cmd ./derivative-maker "${build_args[@]}" "${reuse_shared_args[@]}" --target iso --flavor "${flavor_item}" "$@"
+        ;;
+      *)
+        true "INFO: Non-ISO build flavor."
+        ;;
+    esac
 
-  if [ "${#multi_target_args[@]}" -gt 0 ]; then
-    run_cmd ./derivative-maker "${build_args[@]}" "${reuse_shared_args[@]}" "${multi_target_args[@]}" --flavor "${flavor_item}" "$@"
-  else
-    true "INFO: dist_build_multi_target_list empty: no multi-target VM image build for ${flavor_item}."
-  fi
-done
+    if [ "${#multi_target_args[@]}" -gt 0 ]; then
+      run_cmd ./derivative-maker "${build_args[@]}" "${reuse_shared_args[@]}" "${multi_target_args[@]}" --flavor "${flavor_item}" "$@"
+    else
+      true "INFO: dist_build_multi_target_list empty: no multi-target VM image build for ${flavor_item}."
+    fi
+  done
+else
+  true "INFO: ${BASH_SOURCE[0]}: packages-only (dist_build_only_packages set): skipping per-flavor image builds (Phase 3)."
+fi
 
 if [ "${CI:-}" = "true" ]; then
   ## Get rid of the shared base image.
@@ -394,7 +412,9 @@ fi
 ## - architecture: all
 [ -n "${dist_build_source_release_flavor:-}" ] || dist_build_source_release_flavor='kicksecure-lxqt'
 
-if flavor_built "${dist_build_source_release_flavor}"; then
+if [ "${packages_only}" = "true" ]; then
+  true "INFO: ${BASH_SOURCE[0]}: packages-only (dist_build_only_packages set): skipping source release + upload (Phase 4)."
+elif flavor_built "${dist_build_source_release_flavor}"; then
   ## dm-prepare-release is only needed for the source archive, all other images
   ## have already been prepared at this point.
   run_cmd dm-prepare-release --target source --flavor "${dist_build_source_release_flavor}" "$@"
