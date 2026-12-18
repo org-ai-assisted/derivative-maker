@@ -149,22 +149,17 @@ success="true"
 ## the related aarch64 'sq' panic that qemu 10.2.0 fixes -- this workaround is
 ## not removable by upgrading the build host's qemu.
 ## https://github.com/org-ai-assisted/qemu-x86_64-aes-gcm-miscompile-ppc64el
-## dist-installer-cli-standalone's flock wrapper (helper-scripts lockfile.sh) locks under the
-## root-owned /run/flocker/$EUID and, as a NON-root caller, does NOT self-provision it (only the
-## EUID=0 path does); production creates it via the user-runtime-dir@.service drop-in at session
-## start. A cowbuilder chroot has no logind session, so provision it here for 'dm-vbox-temp' (the
-## account the installer runs as) via the SAME primitive the drop-in uses, in its --mkdir-only
-## mode: creates the root-owned 0711 base + user-owned 0700 per-uid dir WITHOUT a tmpfs mount
-## (unwanted/non-functional in a chroot). One source of truth for the layout; the plain dir is
-## all lockfile.sh's own guard requires (exists, non-symlink, caller-owned). --uid takes the
-## account name directly; the primitive resolves it to the numeric uid lockfile.sh locks under.
-##
-## per-uid-runtime-mount sources its sibling check_runtime.bsh via
-## "${HELPER_SCRIPTS_PATH:-}"/usr/libexec/helper-scripts/. Here HELPER_SCRIPTS_PATH
-## is inherited from the build HOST (a source-tree path absent inside the chroot),
-## so clear it for this call: resolve to the chroot's /usr copy that
-## 1300_cowbuilder-setup stages next to the primitive.
-HELPER_SCRIPTS_PATH="" /usr/libexec/helper-scripts/per-uid-runtime-mount --mkdir-only --path /run/flocker --uid "dm-vbox-temp"
+## dist-installer-cli-standalone's flock wrapper (helper-scripts lockfile.sh) locks
+## under ${XDG_RUNTIME_DIR:-/run/user/$EUID}/flocker-temp-folder and, as a NON-root
+## caller, requires /run/user/$EUID to exist and be owned by it (only the EUID=0 path
+## self-creates); production provides it via logind at session start. A cowbuilder
+## chroot has no logind session, so create it here for 'dm-vbox-temp' (the account
+## the installer runs as): a user-owned 0700 per-uid dir under the root-owned
+## /run/user. lockfile.sh then self-creates its flocker-temp-folder subdir inside it.
+## Runs as root inside the chroot.
+dm_vbox_temp_uid="$(id --user -- "dm-vbox-temp")"
+mkdir --parents -- /run/user
+install --directory --owner="dm-vbox-temp" --group="dm-vbox-temp" --mode=0700 -- "/run/user/${dm_vbox_temp_uid}"
 
 if ! sudo --non-interactive -u "dm-vbox-temp" OPENSSL_ia32cap=0 DIST_APTGETOPT_SERIALIZED="${DIST_APTGETOPT_SERIALIZED}" bash -x /usr/bin/dist-installer-cli-standalone "${dist_installer_cli_arguments[@]}" ; then
   success=false
