@@ -434,29 +434,35 @@ fi
 #   run_cmd dm-upload-images "${build_args[@]}" --target windows --flavor whonix-workstation-lxqt
 # fi
 
-## Uploading.
-for flavor_item in "${flavors_list[@]}"; do
-  if printf '%s\n' "${flavor_item}" | grep -- "gateway" &>/dev/null; then
-    ## Not needed for gateway due to unified images.
-    continue
-  fi
+## Uploading. Skipped for packages-only: no image was built, and dm-upload-images
+## existence-checks each image file under errexit, so uploading a never-built image
+## would abort the whole build.
+if [ "${packages_only}" != "true" ]; then
+  for flavor_item in "${flavors_list[@]}"; do
+    if printf '%s\n' "${flavor_item}" | grep -- "gateway" &>/dev/null; then
+      ## Not needed for gateway due to unified images.
+      continue
+    fi
 
-  case "${flavor_item:-}" in
-    kicksecure-lxqt)
-      true "INFO: ISO build flavor."
-      run_cmd dm-upload-images "${build_args[@]}" --target iso --flavor "${flavor_item}" "$@"
-      ;;
-    *)
-      true "INFO: Non-ISO build flavor."
-      ;;
-  esac
+    case "${flavor_item:-}" in
+      kicksecure-lxqt)
+        true "INFO: ISO build flavor."
+        run_cmd dm-upload-images "${build_args[@]}" --target iso --flavor "${flavor_item}" "$@"
+        ;;
+      *)
+        true "INFO: Non-ISO build flavor."
+        ;;
+    esac
 
-  if [ "${#multi_target_args[@]}" -gt 0 ]; then
-    run_cmd dm-upload-images "${build_args[@]}" "${multi_target_args[@]}" --flavor "${flavor_item}" "$@"
-  else
-    true "INFO: dist_build_multi_target_list empty: no multi-target image upload for ${flavor_item}."
-  fi
-done
+    if [ "${#multi_target_args[@]}" -gt 0 ]; then
+      run_cmd dm-upload-images "${build_args[@]}" "${multi_target_args[@]}" --flavor "${flavor_item}" "$@"
+    else
+      true "INFO: dist_build_multi_target_list empty: no multi-target image upload for ${flavor_item}."
+    fi
+  done
+else
+  true "INFO: ${BASH_SOURCE[0]}: packages-only (dist_build_only_packages set): skipping image upload loop (Phase 4)."
+fi
 
 true "$0: END"
 }
