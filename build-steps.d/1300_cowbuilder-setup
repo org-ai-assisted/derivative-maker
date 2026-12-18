@@ -300,26 +300,6 @@ cowbuilder_setup_do() {
       ## at execute time. (A chown of it here would fail on a fresh base, where
       ## the directory does not yet exist.)
 
-      ## per-uid-runtime-mount primitive into the chroot.
-      ## pbuilder-chroot-script-virtualbox provisions /run/flocker/<dm-vbox-temp>
-      ## (dist-installer-cli-standalone's lockfile.sh flock dir) via this primitive
-      ## in --mkdir-only mode. The chroot's installed helper-scripts predates the
-      ## primitive, so stage the pinned source-tree copy; the real helper-scripts
-      ## package overwrites it at its own install step. Copy unconditionally for
-      ## simplicity (used only by the VirtualBox chroot script; harmless otherwise).
-      per_uid_runtime_mount_dist_source="${source_code_folder_dist}/packages/kicksecure/helper-scripts/usr/libexec/helper-scripts/per-uid-runtime-mount"
-      ${SUDO_TO_ROOT} mkdir --parents -- "${base_folder}/usr/libexec/helper-scripts"
-      ${SUDO_TO_ROOT} cp -- "${per_uid_runtime_mount_dist_source}" "${base_folder}/usr/libexec/helper-scripts/per-uid-runtime-mount"
-      ${SUDO_TO_ROOT} chmod 0755 -- "${base_folder}/usr/libexec/helper-scripts/per-uid-runtime-mount"
-
-      ## per-uid-runtime-mount hard-sources its sibling check_runtime.bsh; stage it
-      ## too, or the primitive aborts ("cannot source check_runtime.bsh!") in the
-      ## chroot (base has no helper-scripts yet). pbuilder-chroot-script-virtualbox
-      ## clears the host HELPER_SCRIPTS_PATH so the primitive resolves to this copy.
-      check_runtime_dist_source="${source_code_folder_dist}/packages/kicksecure/helper-scripts/usr/libexec/helper-scripts/check_runtime.bsh"
-      ${SUDO_TO_ROOT} cp -- "${check_runtime_dist_source}" "${base_folder}/usr/libexec/helper-scripts/check_runtime.bsh"
-      ${SUDO_TO_ROOT} chmod 0644 -- "${base_folder}/usr/libexec/helper-scripts/check_runtime.bsh"
-
       cowbuilder_script_list=()
       cowbuilder_script_list+=("${dist_build_pbuilder_main_chroot_script}")
 
