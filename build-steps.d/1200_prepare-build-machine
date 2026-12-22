@@ -349,7 +349,10 @@ check-vm-exists() {
       return 0
    fi
 
-   if [ ! "${dist_build_type_long:-}" = "workstation" ]; then
+   ## Only a unified (vm_multiple) build needs its sibling VM present. A
+   ## standalone single-VM build (--standalone, vm_multiple=false) must not
+   ## demand a sibling it never builds.
+   if [ ! "${vm_multiple:-}" = "true" ]; then
       return 0
    fi
 
