@@ -128,6 +128,26 @@ while [ "$#" -ge 1 ]; do
       forwarded_args+=( "${1}" "${2}" )
       shift 2
       ;;
+    --standalone)
+      ## Parsed here (not only in parse-cmd) so the Phase 4 upload loop can tell a
+      ## standalone single-VM build (the gateway IS its own artifact -> upload it)
+      ## from a unified build (the gateway ships inside the unified archive ->
+      ## skip). This script never sources help-steps/variables, so vm_multiple is
+      ## never set here. Re-forwarded so downstream parse-cmd still sees it.
+      case "${2:-}" in
+        true|false)
+          dist_build_standalone="${2}"
+          ;;
+        '')
+          die 1 '--standalone requires an argument!'
+          ;;
+        *)
+          die 1 "--standalone only accepts 'true' or 'false' as arguments!"
+          ;;
+      esac
+      forwarded_args+=( "${1}" "${2}" )
+      shift 2
+      ;;
     --show-steps)
       export TESTING_MODE=1
       shift
@@ -439,8 +459,10 @@ fi
 ## would abort the whole build.
 if [ "${packages_only}" != "true" ]; then
   for flavor_item in "${flavors_list[@]}"; do
-    if [ "${vm_multiple:-true}" = "true" ] && printf '%s\n' "${flavor_item}" | grep -- "gateway" &>/dev/null; then
-      ## Not needed for gateway due to unified images.
+    if [ "${dist_build_standalone:-false}" != "true" ] && printf '%s\n' "${flavor_item}" | grep -- "gateway" &>/dev/null; then
+      ## Unified build: the gateway image ships inside the unified archive
+      ## (uploaded with the workstation flavor), so skip its own upload. A
+      ## standalone gateway IS its own named artifact -> do not skip.
       continue
     fi
 
