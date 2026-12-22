@@ -238,12 +238,17 @@ export dist_build_standalone
 ## vm_multiple: unified Gateway+Workstation packaging. Standalone forces single;
 ## otherwise only a Workstation build is unified.
 ## Used by: developer-meta-files /usr/bin/dm-prepare-release
+## Derived, not a knob: assign deterministically so an inherited/exported
+## vm_multiple cannot desync it from dist_build_standalone / the flavor. It is on
+## env_vars_keep_list only to carry the computed value across the sudo boundary,
+## not to accept external input.
 if [ "${dist_build_standalone:-}" = "true" ]; then
    vm_multiple="false"
 elif [ "${dist_build_type_long:-}" = "workstation" ]; then
-   default_if_empty vm_multiple "true"
+   vm_multiple="true"
+else
+   vm_multiple="false"
 fi
-default_if_empty vm_multiple "false"
 export vm_multiple
 
 if [ "${dist_build_type_long:-}" = "custom-workstation" ]; then
@@ -342,6 +347,15 @@ unset dist_build_desktop_safe
 
 if [ ! "${dist_build_desktop_lowercase:-}" = "lxqt" ] ; then
    true "${BASH_SOURCE[0]} INFO: dist_build_desktop_lowercase is '${dist_build_desktop_lowercase}'. Not 'lxqt'. Build Whonix Windows Installer only for Whonix LXQt for VirtualBox. Therefore: maybe_disable_dist_build_windows_installer"
+   maybe_disable_dist_build_windows_installer
+fi
+
+if [ "${dist_build_standalone:-}" = "true" ]; then
+   ## The Whonix Windows Installer bundles the unified Gateway+Workstation set;
+   ## it is not applicable to a single-VM standalone build (and would otherwise
+   ## reuse the unified ${dist_unified_name} .exe name, colliding across the
+   ## standalone Gateway and Workstation builds).
+   true "${BASH_SOURCE[0]} INFO: standalone single-VM build: Whonix Windows Installer not applicable. Therefore: maybe_disable_dist_build_windows_installer"
    maybe_disable_dist_build_windows_installer
 fi
 
