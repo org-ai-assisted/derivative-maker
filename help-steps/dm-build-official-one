@@ -439,7 +439,7 @@ fi
 ## would abort the whole build.
 if [ "${packages_only}" != "true" ]; then
   for flavor_item in "${flavors_list[@]}"; do
-    if printf '%s\n' "${flavor_item}" | grep -- "gateway" &>/dev/null; then
+    if [ "${vm_multiple:-true}" = "true" ] && printf '%s\n' "${flavor_item}" | grep -- "gateway" &>/dev/null; then
       ## Not needed for gateway due to unified images.
       continue
     fi
