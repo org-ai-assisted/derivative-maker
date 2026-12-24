@@ -82,13 +82,13 @@ env:
   REPRO_FLAVOR: kicksecure-ci-tiny-do-not-use
   ## Build ONLY the target this run compares, not the whole 'virtualbox qcow2' set:
   ## the other is pure runner time, and the .ova leg cannot complete anyway (see the
-  ## target choices above). Empty for iso, which the lxqt flavor produces on its own.
+  ## target choices above). 'iso' for the iso run -- ISO is now an explicit target.
   ##
   ## Carries the SAME 'inputs.target || qcow2' fallback as REPRO_TARGET above. Reading
   ## inputs.target raw here leaves this empty on push and schedule, where no input
   ## exists, so the lane builds no VM image and fails at artifact upload with nothing
   ## to collect.
-  REPRO_MULTI_TARGET_LIST: ${{ (inputs.target || 'qcow2') != 'iso' && (inputs.target || 'qcow2') || '' }}
+  REPRO_MULTI_TARGET_LIST: ${{ (inputs.target || 'qcow2') != 'iso' && (inputs.target || 'qcow2') || 'iso' }}
   ## Cache the cowbuilder base chroot, as local-boot-test.yml already does. Building
   ## it is the largest fixed cost left in the lane. It is build INFRASTRUCTURE, not
   ## image content -- the same reasoning under which the docker image is already
@@ -216,7 +216,7 @@ jobs:
         ##   flavors_list=$FLAVOR         -> SINGLE-flavor smoke (the same flavor
         ##       local-boot-test.yml builds; the script honours a flavors_list
         ##       override and the release steps are flavor-aware)
-        ##   dist_build_multi_target_list=$MULTI -> for an iso run, empty so only
+        ##   dist_build_multi_target_list=$MULTI -> for an iso run, 'iso' so only
         ##       the iso is produced; 'virtualbox qcow2' for the VM targets
         ##   dist_build_target_arch       -> pin the arch (dm-build-official-one
         ##       otherwise defaults CI to arm64)
