@@ -127,7 +127,9 @@ reimage_raw() {
    ## build images with mixed-arch packages, so we can and should deduplicate
    ## these since they sometimes vary between builds.
    if ${SUDO_TO_ROOT} test -f "${reimage_tree}/var/cache/debconf/config.dat"; then
-      ${SUDO_TO_ROOT} "${dist_developer_meta_files_folder}/usr/bin/dm-debconf-normalize-owners" \
+      ## sudo resets PATH, so the in-tree helper-scripts tools need the wrapper.
+      ${SUDO_TO_ROOT} "${HELPER_SCRIPTS_PATH}/usr/bin/run-via-helper-scripts" \
+         "${dist_developer_meta_files_folder}/usr/bin/dm-debconf-normalize-owners" \
          "${reimage_tree}/var/cache/debconf/config.dat"
    fi
 
@@ -185,7 +187,8 @@ reimage_raw() {
       fi
    done
    if [ -n "${esp_device}" ]; then
-      ${SUDO_TO_ROOT} "${dist_developer_meta_files_folder}/usr/bin/dm-normalize-fat-partition" \
+      ${SUDO_TO_ROOT} "${HELPER_SCRIPTS_PATH}/usr/bin/run-via-helper-scripts" \
+         "${dist_developer_meta_files_folder}/usr/bin/dm-normalize-fat-partition" \
          "${esp_device}"
    else
       printf '%s\n' "INFO: ${BASH_SOURCE[0]}: no vfat ESP found on ${loop_mapping_base}; nothing to normalize." >&2
