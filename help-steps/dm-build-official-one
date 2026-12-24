@@ -235,6 +235,11 @@ if [ "${#cli_flavors[@]}" -gt 0 ]; then
 elif [ -n "${flavors_list:-}" ]; then
   read -r -a flavors_list <<< "${flavors_list}"
 else
+  flavors_list=()
+fi
+## Fail-closed on the RESOLVED array, not the raw string: a whitespace-only
+## 'flavors_list' passes '[ -n ]' but splits to an empty array -- reject it too.
+if [ "${#flavors_list[@]}" -eq 0 ]; then
   die 1 "No flavor selected: pass at least one '--flavor <name>' (or set 'flavors_list')."
 fi
 
@@ -272,11 +277,11 @@ fi
 target_set=()
 if [ "${#cli_targets[@]}" -gt 0 ]; then
   target_set=( "${cli_targets[@]}" )
-elif [ -n "${dist_build_multi_target_list+x}" ]; then
-  # shellcheck disable=SC2086
-  for multi_target_item in ${dist_build_multi_target_list}; do
-    target_set+=( "${multi_target_item}" )
-  done
+elif [ -n "${dist_build_multi_target_list:-}" ]; then
+  ## Split on whitespace via 'read -r -a' (NOT an unquoted expansion, which would
+  ## also pathname-glob: a 'dist_build_multi_target_list=*' would pick up a file
+  ## named e.g. 'iso' in the cwd). Same idiom as flavors_list above.
+  read -r -a target_set <<< "${dist_build_multi_target_list}"
 fi
 if [ "${#target_set[@]}" -eq 0 ] && [ -z "${dist_build_only_packages:-}" ]; then
   die 1 "No target selected: pass at least one '--target <name>' (e.g. iso, qcow2, virtualbox; or set 'dist_build_multi_target_list'). A packages-only build ('dist_build_only_packages' set) needs no target."
@@ -398,6 +403,7 @@ reuse_shared_args=(
   --base-image-role consume
 )
 
+image_builds_scheduled=0
 if [ "${packages_only}" != "true" ]; then
   for flavor_item in "${flavors_list[@]}"; do
     if [ "${iso_requested}" = "true" ]; then
@@ -408,6 +414,7 @@ if [ "${packages_only}" != "true" ]; then
           ## CLI. Not yet for Whonix.
           true "INFO: ISO build flavor."
           run_cmd ./derivative-maker "${build_args[@]}" "${reuse_shared_args[@]}" --target iso --flavor "${flavor_item}" "$@"
+          image_builds_scheduled=$(( image_builds_scheduled + 1 ))
           ;;
         *)
           true "INFO: Non-ISO build flavor."
@@ -419,10 +426,18 @@ if [ "${packages_only}" != "true" ]; then
 
     if [ "${#multi_target_args[@]}" -gt 0 ]; then
       run_cmd ./derivative-maker "${build_args[@]}" "${reuse_shared_args[@]}" "${multi_target_args[@]}" --flavor "${flavor_item}" "$@"
+      image_builds_scheduled=$(( image_builds_scheduled + 1 ))
     else
       true "INFO: dist_build_multi_target_list empty: no multi-target VM image build for ${flavor_item}."
     fi
   done
+  ## Fail-closed: a non-packages-only build that scheduled NO image build is a
+  ## silent no-op -- e.g. an ISO-only request for a flavor outside the ISO gate
+  ## (kicksecure-cli, Whonix), or any flavor/target pair that builds nothing. No
+  ## build step runs, so parse-cmd never sees it; catch it here instead of exit 0.
+  if [ "${image_builds_scheduled}" -eq 0 ]; then
+    die 1 "No image build scheduled for flavor(s) '${flavors_list[*]}' with target(s) '${target_set[*]}': ISO is built only for kicksecure-lxqt / kicksecure-ci-tiny-do-not-use; other flavors need a VM target (e.g. '--target qcow2')."
+  fi
 else
   true "INFO: ${BASH_SOURCE[0]}: packages-only (dist_build_only_packages set): skipping per-flavor image builds (Phase 3)."
 fi
