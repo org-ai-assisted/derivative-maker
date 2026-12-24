@@ -88,7 +88,7 @@ timeout --kill-after=3600 3600 \
           dist_build_sign_and_tag=true \
           dist_build_target_arch=amd64 \
           flavors_list=kicksecure-lxqt \
-          dist_build_multi_target_list=qcow2 \
+          dist_build_multi_target_list='qcow2 iso' \
       ./help-steps/dm-build-official \
          --dry-run true \
          --unsupported-os true \

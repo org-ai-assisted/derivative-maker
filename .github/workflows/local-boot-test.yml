@@ -218,10 +218,11 @@ jobs:
         ## docker-run so the home-directory state signing-key-create creates persists
         ## into sign-and-tag and the build. rule 4: shell vars from env, no ${{ }}
         ## interpolation into "run:".
-        ## dist_build_multi_target_list is the authoritative VM-target set: the
-        ## tiny qcow2 job builds qcow2, the tiny ISO job builds none (empty), and
-        ## the vbox dispatch builds virtualbox ALONE. rule 4: shell vars from env,
-        ## no ${{ }} interpolation into "run:".
+        ## dist_build_multi_target_list is the authoritative, EXPLICIT target set
+        ## ('iso' is an ordinary member): the tiny qcow2 job builds qcow2 ONLY (no
+        ## redundant ISO -- the iso job covers ISO), the tiny ISO job builds 'iso',
+        ## and the vbox dispatch builds virtualbox ALONE. rule 4: shell vars from
+        ## env, no ${{ }} interpolation into "run:".
         env:
           CI: "true"
           ARCH: ${{ env.BOOT_ARCH }}
@@ -234,9 +235,9 @@ jobs:
           FRESHNESS: frozen
           ## 'virtualbox' ALONE for the vbox dispatch (building 'virtualbox qcow2'
           ## together would exhaust the runner disk -- the deliverable is the
-          ## .ova); qcow2 for the tiny disk job; empty for the tiny ISO job (an
-          ## empty list builds no post-ISO VM images).
-          MULTI_TARGET_LIST: ${{ matrix.image_kind == 'vbox' && 'virtualbox' || (matrix.image_kind != 'iso' && 'qcow2' || '') }}
+          ## .ova); 'qcow2' for the tiny disk job (qcow2 ONLY, no redundant ISO);
+          ## 'iso' for the tiny ISO job.
+          MULTI_TARGET_LIST: ${{ matrix.image_kind == 'vbox' && 'virtualbox' || (matrix.image_kind != 'iso' && 'qcow2' || 'iso') }}
           ## Reusing a base the cache never restored would hand
           ## 1300_cowbuilder-setup a stale or absent tree, so the flag is tied to
           ## BASE_CACHE rather than set unconditionally.
