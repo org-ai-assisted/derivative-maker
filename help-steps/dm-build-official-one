@@ -156,6 +156,15 @@ while [ "$#" -ge 1 ]; do
       forwarded_args+=( "${1}" "${2}" )
       shift 2
       ;;
+    --only-packages)
+      ## Parsed here (not only in parse-cmd) because the target checks and the
+      ## packages-only gates below depend on it. Exported: same as the
+      ## environment variable. Re-forwarded so downstream parse-cmd still sees it.
+      [ -n "${2:-}" ] || die 1 '--only-packages requires a package list!'
+      export dist_build_only_packages="${2}"
+      forwarded_args+=( "${1}" "${2}" )
+      shift 2
+      ;;
     --show-steps)
       export TESTING_MODE=1
       shift
@@ -294,11 +303,13 @@ fi
 
 iso_requested="false"
 multi_target_args=()
+windows_only="true"
 for target_item in "${target_set[@]}"; do
   if [ "${target_item}" = "iso" ]; then
     iso_requested="true"
   else
     multi_target_args+=( "--target" "${target_item}" )
+    [ "${target_item}" = "windows" ] || windows_only="false"
   fi
 done
 
@@ -312,7 +323,18 @@ done
 if [ -z "${dist_build_only_packages:-}" ]; then
   for flavor_item in "${flavors_list[@]}"; do
     flavor_builds="false"
-    if [ "${#multi_target_args[@]}" -gt 0 ]; then
+    if [ "${#multi_target_args[@]}" -gt 0 ] && [ "${windows_only}" = "true" ]; then
+      ## variables.d/20_flavor-resolve.bsh drops the Windows installer for every
+      ## other flavor and for standalone builds.
+      case "${flavor_item:-}" in
+        whonix-*-lxqt)
+          [ "${dist_build_standalone:-}" = "true" ] || flavor_builds="true"
+          ;;
+      esac
+      if [ "${flavor_builds}" != "true" ]; then
+        die 1 "No Windows installer would be built for flavor '${flavor_item}': '--target windows' alone needs a Whonix LXQt flavor and no '--standalone true'. Add a VM target (e.g. '--target virtualbox') or drop '--target windows'."
+      fi
+    elif [ "${#multi_target_args[@]}" -gt 0 ]; then
       flavor_builds="true"
     elif [ "${iso_requested}" = "true" ]; then
       case "${flavor_item:-}" in
