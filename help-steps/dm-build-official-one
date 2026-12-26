@@ -160,7 +160,8 @@ while [ "$#" -ge 1 ]; do
       ## Parsed here (not only in parse-cmd) because the target checks and the
       ## packages-only gates below depend on it. Exported: same as the
       ## environment variable. Re-forwarded so downstream parse-cmd still sees it.
-      [ -n "${2:-}" ] || die 1 '--only-packages requires a package list!'
+      ## An empty list means a normal build, as in parse-cmd.
+      [ "$#" -ge 2 ] || die 1 '--only-packages requires a package list!'
       export dist_build_only_packages="${2}"
       forwarded_args+=( "${1}" "${2}" )
       shift 2
@@ -323,25 +324,29 @@ done
 if [ -z "${dist_build_only_packages:-}" ]; then
   for flavor_item in "${flavors_list[@]}"; do
     flavor_builds="false"
-    if [ "${#multi_target_args[@]}" -gt 0 ] && [ "${windows_only}" = "true" ]; then
-      ## variables.d/20_flavor-resolve.bsh drops the Windows installer for every
-      ## other flavor and for standalone builds.
-      case "${flavor_item:-}" in
-        whonix-*-lxqt)
-          [ "${dist_build_standalone:-}" = "true" ] || flavor_builds="true"
-          ;;
-      esac
-      if [ "${flavor_builds}" != "true" ]; then
-        die 1 "No Windows installer would be built for flavor '${flavor_item}': '--target windows' alone needs a Whonix LXQt flavor and no '--standalone true'. Add a VM target (e.g. '--target virtualbox') or drop '--target windows'."
-      fi
-    elif [ "${#multi_target_args[@]}" -gt 0 ]; then
+    if [ "${#multi_target_args[@]}" -gt 0 ] && [ "${windows_only}" != "true" ]; then
       flavor_builds="true"
-    elif [ "${iso_requested}" = "true" ]; then
+    fi
+    if [ "${iso_requested}" = "true" ]; then
       case "${flavor_item:-}" in
         kicksecure-lxqt|kicksecure-ci-tiny-do-not-use)
           flavor_builds="true"
           ;;
       esac
+    fi
+    ## The Windows installer is made with the unified Whonix-Workstation LXQt
+    ## build only. The gateway is an input of it.
+    if [ "${#multi_target_args[@]}" -gt 0 ] && [ "${dist_build_standalone:-}" != "true" ]; then
+      case "${flavor_item:-}" in
+        whonix-gateway-lxqt|whonix-workstation-lxqt)
+          if flavor_built "whonix-workstation-lxqt"; then
+            flavor_builds="true"
+          fi
+          ;;
+      esac
+    fi
+    if [ "${flavor_builds}" != "true" ] && [ "${#multi_target_args[@]}" -gt 0 ]; then
+      die 1 "No Windows installer would be built for flavor '${flavor_item}': '--target windows' needs '--flavor whonix-workstation-lxqt' and no '--standalone true'. Add a VM target (e.g. '--target virtualbox') or drop '--target windows'."
     fi
     if [ "${flavor_builds}" != "true" ]; then
       die 1 "No image build would be scheduled for flavor '${flavor_item}' with target(s) '${target_set[*]}': ISO is built only for kicksecure-lxqt / kicksecure-ci-tiny-do-not-use; other flavors need a VM target (e.g. '--target qcow2')."
