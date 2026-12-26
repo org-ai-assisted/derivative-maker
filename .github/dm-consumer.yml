@@ -35,8 +35,9 @@ dist-ai-tests:
   ## qemu-utils (qemu-img) + imagemagick (identify/convert), which the same suite's
   ## non-boot unit tests invoke to exercise the real reader tooling (argv emission,
   ## external-ref rejection, outdir error mapping): the scripts preflight-check these
-  ## binaries and FAIL loud when absent, so they are required, not boot-gated.
-  apt-packages: "python3 python3-pytest python3-hypothesis procps safe-rm xz-utils strip-nondeterminism xkb-data passwd sudo lsb-release e2fsprogs shellcheck shfmt openssh-server openssh-client rsync tcpdump python3-pexpect python3-pil qemu-system-x86 qemu-utils imagemagick"
+  ## binaries and FAIL loud when absent, so they are required, not boot-gated;
+  ## and sqop, which git_sanity_test_tag_name_test.sh uses to sign its test tags.
+  apt-packages: "python3 python3-pytest python3-hypothesis procps safe-rm xz-utils strip-nondeterminism xkb-data passwd sudo lsb-release e2fsprogs shellcheck shfmt openssh-server openssh-client rsync tcpdump python3-pexpect python3-pil qemu-system-x86 qemu-utils imagemagick sqop"
 
   ## dm-help-steps suites drive helper-scripts: raw_to_iso_no_unbound_var_test
   ## sources /usr/libexec/helper-scripts/has.bsh (absolute), and frozen_snapshot_pin
