@@ -85,7 +85,8 @@ Only **OpenPGP (PGP)** signatures are supported for tag signing.
 4. `split_tag()` splits tag body into payload + signature (scans
    backwards from end for BEGIN marker to reduce spoofing risk)
 5. `sqop verify tag-sig cert < tag-text` against each cert
-6. If any cert verifies -> annotated-signed (return 0)
+6. If any cert verifies and the signed tag name equals the ref name
+   -> annotated-signed (return 0). Another name -> return 3
 7. If none verify -> annotated-unsigned (return 2)
 
 ### Why sqop (Stateless OpenPGP)?
@@ -128,6 +129,7 @@ This is why `merge.verifySignatures=true` was dropped from
 |---|---|---|
 | Honest developer forgets `-s` | unsigned annotated tag | classify_tag (fast-path: no PGP SIGNATURE marker) |
 | Attacker with tag push access, no signing key | creates spoofed/unsigned tag | sqop verify (signature fails) |
+| Attacker with tag push access, no signing key | stores an old signed tag under a new release name | classify_tag (signed name differs from ref name) |
 | Attacker with tag push access, no signing key | creates commit | sq-git log (commit not signed by authorized signer) |
 | Attacker with signing key | anything | nothing -- trusted by policy |
 
@@ -143,6 +145,7 @@ errors** regardless of `--allow-untagged`:
 | lightweight | die | **die** |
 | annotated unsigned | die | **die** |
 | annotated, untrusted signer | die | **die** |
+| signed under another name | die | **die** |
 | multiple tags | die | **die** |
 | annotated signed by trusted dev | continue | continue |
 

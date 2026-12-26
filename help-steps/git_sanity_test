@@ -70,6 +70,7 @@ Modes:
          --allow-untagged:
            - lightweight tag at HEAD
            - annotated but unsigned tag at HEAD
+           - tag signed under another tag name
            - multiple tags at HEAD
          --allow-untagged is a narrow escape hatch for case A only;
          it means \"it is OK that there is NO tag here\" and not \"it
@@ -213,7 +214,8 @@ split_tag() {
   printf '%s\n' "${tag_lines[@]:sig_start_idx}" > "${output_dir}/tag-sig"
 }
 
-## Classify a tag: 0=annotated-signed, 1=lightweight, 2=annotated-unsigned.
+## Classify a tag: 0=annotated-signed, 1=lightweight, 2=annotated-unsigned,
+## 3=signed under another tag name.
 ## See agents/git_sanity_test_security.md for the full tag verification analysis.
 classify_tag() {
    local tag_ref="$1"
@@ -275,6 +277,12 @@ classify_tag() {
    split_tag "${tag_contents}" "${verify_tag_dir}/tag" \
       || die 1 "failed to extract signature from tag '${tag_ref}' in ${context_label}"
 
+   ## The third line of the signed text names the tag. A ref is not signed, so a
+   ## valid tag can be stored under the name of another release.
+   local -a tag_text_lines
+   readarray -t -n 3 tag_text_lines < "${verify_tag_dir}/tag/tag-text" \
+      || die 1 "failed to read signed text of tag '${tag_ref}' in ${context_label}"
+
    ## Verify the tag against any one of the extracted certs
    local verify_tag_cert
    for verify_tag_cert in "${verify_tag_dir}/certs/"/*; do
@@ -283,6 +291,9 @@ classify_tag() {
      fi
      if sqop verify "${verify_tag_dir}/tag/tag-sig" "${verify_tag_cert}" < "${verify_tag_dir}/tag/tag-text" >/dev/null 2>&1; then
        safe-rm --recursive --force -- "${verify_tag_dir}" || true
+       if [ "${tag_text_lines[2]:-}" != "tag ${tag_ref#refs/tags/}" ]; then
+         return 3
+       fi
        ## annotated and signed by a trusted developer
        return 0
      fi
@@ -355,6 +366,12 @@ mode_working_tree() {
                printf '%s\n' "${bold}${red}ERROR: Tag '${tags_at_head[0]}' in ${context} is annotated but is not signed by a trusted developer, possible downgrade attack?${reset}" >&2
                printf '%s\n' "${cyan}INFO: Policy: all tags in this repo must be signed by a trusted developer.${reset}" >&2
                printf '%s\n' "${cyan}INFO: If you are a developer, you might have forgotten to use 'git tag -a -s ...'.${reset}" >&2
+               printf '%s\n' "${cyan}INFO: --allow-untagged does NOT bypass this check - it only covers the 'no tag at all' case.${reset}" >&2
+               exit 2
+               ;;
+            3)
+               printf '%s\n' "${bold}${red}ERROR: Tag '${tags_at_head[0]}' in ${context} was signed under another tag name, possible downgrade attack?${reset}" >&2
+               printf '%s\n' "${cyan}INFO: The signed name is shown by 'git cat-file tag ${tags_at_head[0]}'.${reset}" >&2
                printf '%s\n' "${cyan}INFO: --allow-untagged does NOT bypass this check - it only covers the 'no tag at all' case.${reset}" >&2
                exit 2
                ;;
@@ -448,6 +465,9 @@ mode_ref() {
             ;;
          2)
             die 1 "ref '${resolve_ref}' is annotated but not signed by a trusted developer - release tags must be signed"
+            ;;
+         3)
+            die 1 "ref '${resolve_ref}' was signed under another tag name - possible downgrade attack"
             ;;
       esac
    else
