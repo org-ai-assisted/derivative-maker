@@ -90,6 +90,7 @@ Everything else is an **unconditional error**, regardless of
 - lightweight tag at HEAD
 - annotated but unsigned tag at HEAD
 - annotated tag signed by untrusted key
+- tag signed under another tag name
 - multiple tags at HEAD
 
 `--allow-untagged` is a **narrow** escape hatch covering case A only.
@@ -120,7 +121,10 @@ declaration is enforced strictly.
    to reduce risk of signature markers in the tag message.
 
 5. **Verify** via `sqop verify tag-sig cert < tag-text` for each
-   extracted cert. If any cert verifies, the tag is accepted.
+   extracted cert.
+
+6. **Compare** the `tag` line of the signed text with the ref name. The tag
+   is accepted only if both are equal.
 
 ### Dependencies
 
