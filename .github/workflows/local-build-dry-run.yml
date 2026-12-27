@@ -66,7 +66,7 @@ jobs:
       - name: Checkout repository (no submodules yet)
         ## submodules: false so the next steps can re-target each
         ## submodule's origin URL at the fork before init.
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           submodules: false
           fetch-depth: 0
@@ -213,7 +213,7 @@ jobs:
         ## does not vendor a copy; checkout @master keeps the org's
         ## single source of truth. Pinned SHA matches the existing
         ## actions/checkout in this file.
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: org-ai-assisted/dist-ai
           ref: master
