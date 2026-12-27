@@ -56,19 +56,21 @@ hostname_check() {
 ## Copy the image-level SBOM out of the still-mounted rootfs so the release step
 ## can sign it as a sidecar next to each image artifact. The embedded copy stays
 ## in the image and rides the image signature; only the sidecar needs its own
-## detached signature. The chroot-post.d hook skips generation when
-## SOURCE_DATE_EPOCH is unset, so the file may be absent (no-op).
+## detached signature. The file is absent only if the 76_sbom hook was skipped
+## (SKIP_SCRIPTS); dm-prepare-release then refuses to release the image.
 copy_image_sbom_out() {
    local sbom_image_file sbom_out_file
    sbom_image_file="${CHROOT_FOLDER}/usr/share/sbom/system.cdx.json"
-   [ -f "${sbom_image_file}" ] || return 0
-   mkdir --parents -- "${dist_binary_build_folder}"
    ## Name the copy after this build's raw image. Flavor and target builds share
    ## ${dist_binary_build_folder}, so a fixed name would let each build's SBOM
    ## overwrite the previous one. The embedded in-image name stays fixed: each
    ## image has its own filesystem.
    sbom_out_file="${binary_image_raw_file}.cdx.json"
+   ## Removed before the check below: a copy left by an earlier build of the same
+   ## version must not be released as this image's SBOM.
    ${SUDO_TO_ROOT} safe-rm --force -- "${sbom_out_file}"
+   [ -f "${sbom_image_file}" ] || return 0
+   mkdir --parents -- "${dist_binary_build_folder}"
    ${SUDO_TO_ROOT} cp -- "${sbom_image_file}" "${sbom_out_file}"
    ${SUDO_TO_ROOT} chown -- "$(id -u):$(id -g)" "${sbom_out_file}"
 }
@@ -188,7 +190,11 @@ Not running any chroot scripts.${reset}"
 
 main() {
    if [ "${build_dry_run:-}" = "true" ]; then
-      true "${bold}${cyan}INFO: dry-run, skipping ${BASH_SOURCE[0]}. ${reset}"
+      ## Placeholder, so that dm-prepare-release exercises its real SBOM path.
+      true "${bold}${cyan}INFO: dry-run, writing placeholder image SBOM and skipping ${BASH_SOURCE[0]}. ${reset}"
+      mkdir --parents -- "${dist_binary_build_folder}"
+      printf '%s\n' '{"bomFormat":"CycloneDX","specVersion":"1.6","components":[]}' \
+         | sponge -- "${binary_image_raw_file}.cdx.json"
       return 0
    fi
 
