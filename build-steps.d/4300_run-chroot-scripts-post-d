@@ -53,6 +53,12 @@ hostname_check() {
    true
 }
 
+## An SBOM left by an earlier build of the same version must not be released as
+## this image's SBOM. Runs before every early return of main.
+remove_stale_image_sbom() {
+   safe-rm --force -- "${binary_image_raw_file}.cdx.json"
+}
+
 ## Copy the image-level SBOM out of the still-mounted rootfs so the release step
 ## can sign it as a sidecar next to each image artifact. The embedded copy stays
 ## in the image and rides the image signature; only the sidecar needs its own
@@ -66,9 +72,6 @@ copy_image_sbom_out() {
    ## overwrite the previous one. The embedded in-image name stays fixed: each
    ## image has its own filesystem.
    sbom_out_file="${binary_image_raw_file}.cdx.json"
-   ## Removed before the check below: a copy left by an earlier build of the same
-   ## version must not be released as this image's SBOM.
-   ${SUDO_TO_ROOT} safe-rm --force -- "${sbom_out_file}"
    [ -f "${sbom_image_file}" ] || return 0
    mkdir --parents -- "${dist_binary_build_folder}"
    ${SUDO_TO_ROOT} cp -- "${sbom_image_file}" "${sbom_out_file}"
@@ -155,6 +158,10 @@ run-chroot-scripts-post-d() {
 
    ${SUDO_TO_ROOT} sync
 
+   ## A reused rootfs still has the SBOM of the earlier build. Without this it would
+   ## be copied out if 76_sbom is skipped.
+   ${SUDO_TO_ROOT} safe-rm --force -- "${CHROOT_FOLDER}/usr/share/sbom/system.cdx.json"
+
    generate_build_deps_sbom_fragment
 
    if [ -d "${CHROOT_FOLDER}/usr/libexec/initializer-dist/chroot-scripts-post.d" ]; then
@@ -189,6 +196,8 @@ Not running any chroot scripts.${reset}"
 }
 
 main() {
+   remove_stale_image_sbom
+
    if [ "${build_dry_run:-}" = "true" ]; then
       ## Placeholder, so that dm-prepare-release exercises its real SBOM path.
       true "${bold}${cyan}INFO: dry-run, writing placeholder image SBOM and skipping ${BASH_SOURCE[0]}. ${reset}"
