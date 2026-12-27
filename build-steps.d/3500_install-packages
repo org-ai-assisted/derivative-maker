@@ -78,15 +78,17 @@ build-snippets-remove() {
 }
 
 build-snippets-install() {
-   ## With '--target root' these land on the running host. Left behind by a failed
-   ## build, no later kernel would get an initrd there: the host stops booting.
+   ## With '--target root' these land on the running host.
    exception_handler_register_cleanup build-snippets-remove
 
    true "INFO: Prevent Secure Boot MOK keys from being generated. This avoids a situation where all users use the same MOK keys."
    ${SUDO_TO_ROOT} -- mkdir --parents -- "$(dirname "${target_dkms_suppress_mok_snippet}")"
    ${SUDO_TO_ROOT} -- cp --verbose -- "${source_dkms_suppress_mok_snippet}" "${target_dkms_suppress_mok_snippet}"
 
-   if printf "%s\n" "${BUILD_INITRAMFS_PKGS}" | grep "dracut" >/dev/null ; then
+   ## Not on a running host: a kernel installed meanwhile would stay without an
+   ## initrd, and the host stops booting.
+   if [ "${dist_build_install_to_root:-}" != "true" ] \
+      && printf "%s\n" "${BUILD_INITRAMFS_PKGS}" | grep "dracut" >/dev/null ; then
       true "INFO: Prevent running dracut needlessly. Will be run at the end. This is only to speed up the build."
       ${SUDO_TO_ROOT} -- mkdir --parents -- "$(dirname "${target_dracut_disable_config_snippet}")"
       ${SUDO_TO_ROOT} -- cp --verbose -- "${source_dracut_disable_config_snippet}" "${target_dracut_disable_config_snippet}"
