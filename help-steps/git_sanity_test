@@ -279,6 +279,7 @@ classify_tag() {
 
    ## The third line of the signed text names the tag. A ref is not signed, so a
    ## valid tag can be stored under the name of another release.
+   ## https://github.com/Kicksecure/derivative-maker/issues/8
    local -a tag_text_lines
    readarray -t -n 3 tag_text_lines < "${verify_tag_dir}/tag/tag-text" \
       || die 1 "failed to read signed text of tag '${tag_ref}' in ${context_label}"
