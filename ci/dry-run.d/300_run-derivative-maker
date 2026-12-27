@@ -139,6 +139,7 @@ assert_produced "qcow2 image built" '*.qcow2.libvirt.xz'
 ## leg FIRST and dm-prepare-release emits a buildinfo for it too, so the loose
 ## glob is satisfied by the ISO's -- green even if the qcow2 leg emitted none.
 assert_produced "reproducibility buildinfo emitted by dm-prepare-release" '*.qcow2.libvirt.xz.dm-buildinfo'
+assert_produced "signed image SBOM emitted by dm-prepare-release" '*.qcow2.libvirt.xz.cdx.json.asc'
 
 ## The buildinfo must carry the pre-sign provenance, not the 'unrecorded' fallback.
 ## dm-reproducible-buildinfo reads '${binary_build_folder_dist}/dm-source-state',
