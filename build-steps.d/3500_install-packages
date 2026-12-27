@@ -73,6 +73,26 @@ Will try to manually install it for debugging...${reset}"
    set -x
 }
 
+build-snippets-remove() {
+   ${SUDO_TO_ROOT} safe-rm --force --verbose -- "${target_dkms_suppress_mok_snippet}" "${target_dracut_disable_config_snippet}"
+}
+
+build-snippets-install() {
+   ## With '--target root' these land on the running host. Left behind by a failed
+   ## build, no later kernel would get an initrd there: the host stops booting.
+   exception_handler_register_cleanup build-snippets-remove
+
+   true "INFO: Prevent Secure Boot MOK keys from being generated. This avoids a situation where all users use the same MOK keys."
+   ${SUDO_TO_ROOT} -- mkdir --parents -- "$(dirname "${target_dkms_suppress_mok_snippet}")"
+   ${SUDO_TO_ROOT} -- cp --verbose -- "${source_dkms_suppress_mok_snippet}" "${target_dkms_suppress_mok_snippet}"
+
+   if printf "%s\n" "${BUILD_INITRAMFS_PKGS}" | grep "dracut" >/dev/null ; then
+      true "INFO: Prevent running dracut needlessly. Will be run at the end. This is only to speed up the build."
+      ${SUDO_TO_ROOT} -- mkdir --parents -- "$(dirname "${target_dracut_disable_config_snippet}")"
+      ${SUDO_TO_ROOT} -- cp --verbose -- "${source_dracut_disable_config_snippet}" "${target_dracut_disable_config_snippet}"
+   fi
+}
+
 pkg-install() {
    exception_handler_setup "exception_handler_unchroot_unmount" ERR INT TERM
 
@@ -330,15 +350,7 @@ install-packages() {
 #       chroot_run initramfs-debug-enable
 #    fi
 
-   true "INFO: Prevent Secure Boot MOK keys from being generated. This avoids a situation where all users use the same MOK keys."
-   ${SUDO_TO_ROOT} -- mkdir --parents -- "$(dirname "${target_dkms_suppress_mok_snippet}")"
-   ${SUDO_TO_ROOT} -- cp --verbose -- "${source_dkms_suppress_mok_snippet}" "${target_dkms_suppress_mok_snippet}"
-
-   if printf "%s\n" "${BUILD_INITRAMFS_PKGS}" | grep "dracut" >/dev/null ; then
-      true "INFO: Prevent running dracut needlessly. Will be run at the end. This is only to speed up the build."
-      ${SUDO_TO_ROOT} -- mkdir --parents -- "$(dirname "${target_dracut_disable_config_snippet}")"
-      ${SUDO_TO_ROOT} -- cp --verbose -- "${source_dracut_disable_config_snippet}" "${target_dracut_disable_config_snippet}"
-   fi
+   build-snippets-install
 
    ## Install legacy-dist earlier so debconf questions are answered before
    ## meta package installation.
