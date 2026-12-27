@@ -105,7 +105,7 @@ jobs:
         || '{"include":[{"flavor":"kicksecure-ci-tiny-do-not-use","image_kind":"qcow2","upload_glob":"*.qcow2*"},{"flavor":"kicksecure-ci-tiny-do-not-use","image_kind":"iso","upload_glob":"*.iso"}]}') }}
     steps:
       - name: Checkout repository (no submodules yet)
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: false
           fetch-depth: 0
@@ -367,7 +367,7 @@ jobs:
         ## run on all kinds.
     steps:
       - name: Checkout repository (no submodules yet)
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: false
           fetch-depth: 1
@@ -384,7 +384,7 @@ jobs:
         ## dm-smbios-reader-qemu + dm-smbios-reader-image-test) lives in dist-ai (public). Checked out into the
         ## workspace so the boot step can call dist-ai/usr/bin/dm-smbios-reader-boot-run (works
         ## inside the build container too, since the whole workspace is mounted).
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/dist-ai
           path: dist-ai

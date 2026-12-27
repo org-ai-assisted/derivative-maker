@@ -74,7 +74,7 @@ jobs:
             git ca-certificates curl python3
 
       - name: Checkout repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
           ## Only the gitlink SHAs are needed, not submodule contents -- and
@@ -87,7 +87,7 @@ jobs:
           ## fast checkout stays fast on every run that does not.
 
       - name: Checkout dist-ai (the check tool)
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: org-ai-assisted/dist-ai
           ref: master
