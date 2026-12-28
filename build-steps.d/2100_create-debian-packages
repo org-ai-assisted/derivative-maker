@@ -59,6 +59,14 @@ download_tpo_packages() {
    newer_package_list="tor tor-geoipdb deb.torproject.org-keyring"
 
    build_run_function get_newer_packages_from_third_party_repositories "$@"
+
+   ## Separate download, because deb.torproject.org has no source package for
+   ## lyrebird and 'apt-get source' would fail.
+   temp_newer_packages="${binary_build_folder_dist}/temp_packages_tpo_binary_only"
+   export download_source_package="false"
+   newer_package_list="lyrebird"
+
+   build_run_function get_newer_packages_from_third_party_repositories "$@"
 }
 
 ## Everything after the unconditional error/return below is intentionally
