@@ -248,6 +248,21 @@ pkg-add-to-install-list() {
    fi
 }
 
+## For packages which are not available on every architecture or not in every
+## build's package sources.
+pkg-add-to-install-list-if-available() {
+   exception_handler_setup "exception_handler_unchroot_unmount" ERR INT TERM
+
+   local pkg_available_item
+   pkg_available_item="$1"
+   if chroot_run apt-get-noninteractive "${DIST_APTGETOPT[@]}" ${apt_sourcelist_empty} ${apt_sourceparts} ${apt_unattended_opts} --yes --dry-run install "${pkg_available_item}" &>/dev/null ; then
+      true "INFO: Yes, adding weak recommended package to the installation list: ${pkg_available_item}"
+      pkg-add-to-install-list "${pkg_available_item}"
+   else
+      true "INFO: No, not adding weak recommended package to the installation list: ${pkg_available_item}"
+   fi
+}
+
 pkg-list-install() {
    exception_handler_setup "exception_handler_unchroot_unmount" ERR INT TERM
 
@@ -518,13 +533,7 @@ ${dist_build_script_skip_package_install}${reset}"
    efi_weak_recommended_packages_list="sbsigntool efibootmgr keyutils shim-signed-common efivar fwupd fwupd-signed"
 
    for efi_weak_recommended_packages_item in ${efi_weak_recommended_packages_list} ; do
-      ## Test if available. Might be unavailable (and unneeded) on some architectures.
-      if chroot_run apt-get-noninteractive "${DIST_APTGETOPT[@]}" ${apt_sourcelist_empty} ${apt_sourceparts} ${apt_unattended_opts} --yes --dry-run install "${efi_weak_recommended_packages_item}" &>/dev/null ; then
-         true "INFO: Yes, adding weak recommended package to the installation list: ${efi_weak_recommended_packages_item}"
-         pkg-add-to-install-list "${efi_weak_recommended_packages_item}"
-      else
-         true "INFO: No, not adding weak recommended package to the installation list: ${efi_weak_recommended_packages_item}"
-      fi
+      pkg-add-to-install-list-if-available "${efi_weak_recommended_packages_item}"
    done
 
    ## '--serial-console-enable true': install the serial-console-enable package
@@ -551,12 +560,13 @@ ${dist_build_script_skip_package_install}${reset}"
    ## end-user apt cannot satisfy (backports is not enabled on end-user systems).
    ## Install it only when resolvable: a build that does not populate the local
    ## repo (e.g. --remote-derivative-packages true) carries no debsbom, and an
-   ## unconditional install would abort pkg-list-install. Same probe idiom as the
-   ## EFI weak-recommended list above.
-   if chroot_run apt-get-noninteractive "${DIST_APTGETOPT[@]}" ${apt_sourcelist_empty} ${apt_sourceparts} ${apt_unattended_opts} --yes --dry-run install debsbom &>/dev/null ; then
-      pkg-add-to-install-list debsbom
-   else
-      true "INFO: debsbom not resolvable from this build's sources; not installing."
+   ## unconditional install would abort pkg-list-install.
+   pkg-add-to-install-list-if-available debsbom
+
+   ## Needed for webtunnel bridges. Not a meta package Depends, because
+   ## deb.torproject.org has lyrebird for amd64 and arm64 only.
+   if [ "${dist_build_type_long:-}" = "gateway" ]; then
+      pkg-add-to-install-list-if-available lyrebird
    fi
 
    ## firmware-nonfreedom{,-noarch} cannot be listed in metapackages, as it is
