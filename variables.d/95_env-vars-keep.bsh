@@ -128,6 +128,12 @@ if [ ! "${variables_sudo_to_root_finalized:-}" = "true" ]; then
 
    ## Not exported on purpose, as this only guards against the same shell
    ## sourcing this file multiple times.
+   ## Mounts of a script started by hand must stay in the shell it was started
+   ## from, but pam_namespace gives sudo a mount namespace of its own.
+   if [ "${dist_build_keep_mount_namespace:-}" = "true" ] && [ ! "${EUID}" = "0" ]; then
+      SUDO_TO_ROOT+=" nsenter --target=$$ --mount --wd --"
+   fi
+
    variables_sudo_to_root_finalized="true"
 fi
 

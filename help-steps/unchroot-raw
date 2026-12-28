@@ -16,6 +16,8 @@ true "INFO: Currently running script: ${BASH_SOURCE[0]} $*"
 
 MYDIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 
+## Works on mounts that exist outside of this script.
+dist_build_keep_mount_namespace="true"
 source "${MYDIR}/pre"
 source "${MYDIR}/variables"
 

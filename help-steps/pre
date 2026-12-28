@@ -608,7 +608,42 @@ nothing_to_commit_test() {
    return 1
 }
 
+## A step must see what it mounts through sudo, so it restarts itself once in a
+## mount namespace of its own. Child scripts find it ready and do not restart.
+## See mount-namespace.sh. Requires the right to run any command with sudo, like
+## the build itself.
+mount_namespace_enter() {
+   local script directory directory_list
+   ## Root (CI, containers) mounts without sudo.
+   [ ! "${EUID}" = "0" ] || return 0
+   ## For scripts whose mounts must outlive them, and for their counterparts.
+   ## variables.d/95_env-vars-keep.bsh handles them.
+   [ ! "${dist_build_keep_mount_namespace:-}" = "true" ] || return 0
+   ## Sourced by a shell, not by a script: nothing to restart.
+   [ "${BASH_SOURCE[-1]}" = "${0}" ] || return 0
+   ## Sourced in a function: "$@" is not what the script was started with.
+   [ "${#FUNCNAME[@]}" = "3" ] || return 0
+
+   ## Most scripts changed the folder already, so a relative '$0' is of no use.
+   script="${MYDIR:-}/${0##*/}"
+   if [ "${0:0:1}" = "/" ] || [ ! -e "${script}" ]; then
+      script="$(realpath -- "${0}")"
+   fi
+
+   directory_list=( "${HOME}" )
+   for directory in "${HOMEVAR:-}" "${binary_build_folder_dist:-}" "${CHROOT_FOLDER:-}"; do
+      ## A folder created later is found by the next step.
+      [ ! -d "${directory}" ] || directory_list+=( "${directory}" )
+   done
+
+   # shellcheck source=../packages/kicksecure/helper-scripts/usr/libexec/helper-scripts/mount-namespace.sh
+   source "${HELPER_SCRIPTS_PATH}/usr/libexec/helper-scripts/mount-namespace.sh"
+   mount_namespace_reexec "${directory_list[@]}" -- "${script}" "$@"
+}
+
 root_check
+
+mount_namespace_enter "$@"
 
 xtrace_restore
 
