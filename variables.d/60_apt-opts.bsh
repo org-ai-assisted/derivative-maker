@@ -87,8 +87,9 @@ aptgetopt_conf_add "Acquire::Retries 5;"
 ## {{ unsafe io
 
 if [ "${dist_build_unsafe_io:-}" = "true" ]; then
+   ## Not in the configuration file for mmdebstrap, which replaces dpkg with env:
+   ## env would get the option. help-steps/mmdebstrap uses '--dpkgopt' instead.
    aptgetopt_add "Dpkg::Options::=--force-unsafe-io"
-   aptgetopt_conf_add "Dpkg::Options:: \"--force-unsafe-io\";"
 fi
 
 ## }}

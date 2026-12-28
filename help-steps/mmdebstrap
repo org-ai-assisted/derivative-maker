@@ -260,6 +260,13 @@ fi
 
 #"$dist_source_help_steps_folder/mmdebstrap"
 
+dpkgopt_list=()
+if [ "${dist_build_unsafe_io:-}" = "true" ]; then
+   ## mmdebstrap writes it to /etc/dpkg/dpkg.cfg.d/99mmdebstrap. Deleted below, as
+   ## it must not reach the image.
+   dpkgopt_list+=( "--dpkgopt=force-unsafe-io" )
+fi
+
 ## Deletion of /etc/apt/apt.conf.d/99mmdebstrap is required for compatibility with live-boot (non-customized).
 ## This is because otherwise 99mmdebstrap results in not installing 'Recommends:' packages, which
 ## are actually a dependency for a fully functional ISO with functional login.
@@ -275,6 +282,7 @@ mmdebstrap \
    --variant=required \
    --architectures="${dist_build_multiarch_package_item}" \
    --aptopt="${dist_aptgetopt_file}" \
+   "${dpkgopt_list[@]}" \
    --customize-hook='printf "%s\n" "mmdebstrap hooks START"' \
    --customize-hook='printf "%s\n" "----------"' \
    --customize-hook='ls -la -- "$1" || true' \
@@ -284,7 +292,7 @@ mmdebstrap \
    --customize-hook='cat -- "$1/etc/apt/apt.conf.d/99mmdebstrap" || true' \
    --customize-hook='printf "%s\n" "----------"' \
    --customize-hook='rm --force --verbose -- "$1${dist_mmdebstrap_build_sources_list_primary}"' \
-   --customize-hook='rm --force --verbose -- "$1/etc/apt/apt.conf.d/99mmdebstrap"' \
+   --customize-hook='rm --force --verbose -- "$1/etc/apt/apt.conf.d/99mmdebstrap" "$1/etc/dpkg/dpkg.cfg.d/99mmdebstrap"' \
    --customize-hook='printf "%s\n" "----------"' \
    --customize-hook='printf "%s\n" "mmdebstrap hooks END"' \
    "${include_opt}" \
