@@ -28,6 +28,8 @@ cd "${MYDIR}"
 cd ..
 cd help-steps
 
+## The next steps need the mounts on the cowbuilder cache folder.
+dist_build_keep_mount_namespace="true"
 source pre
 source variables
 

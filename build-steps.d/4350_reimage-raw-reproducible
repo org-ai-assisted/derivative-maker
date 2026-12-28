@@ -81,7 +81,9 @@ reimage_raw() {
       return 1
    fi
 
-   reimage_mnt="$(mktemp -d)"
+   ## Mounts made by sudo are visible below the home, but not in '/tmp'. See
+   ## mount_namespace_enter in help-steps/pre.
+   reimage_mnt="$(mktemp --directory --tmpdir="${HOME}")"
    ## Stage the copied tree next to the image mount_raw mapped, so we have room
    ## for a full rootfs copy.
    if [ -n "${dist_build_mount_raw_file:-}" ]; then
