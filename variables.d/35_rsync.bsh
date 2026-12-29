@@ -41,7 +41,7 @@ if [ "${rsync_opts:-}" = "" ]; then
    --owner \
    --group \
    --chown=root:www-data \
-   --chmod=uog+r \
+   --chmod=uog+rX \
    --times \
    --sparse \
    --partial \
