@@ -565,6 +565,9 @@ ${dist_build_script_skip_package_install}${reset}"
 
    ## Needed for webtunnel bridges. Not a meta package Depends, because
    ## deb.torproject.org has lyrebird for amd64 and arm64 only.
+   ## REMINDER: When changing the weak recommended packages here, consider the
+   ## same change for Qubes:
+   ## qubes/qubes-template-whonix/whonix-gateway/04_install_qubes_post.sh
    if [ "${dist_build_type_long:-}" = "gateway" ]; then
       pkg-add-to-install-list-if-available lyrebird
    fi
