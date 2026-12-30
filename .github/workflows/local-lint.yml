@@ -89,7 +89,7 @@ jobs:
         ##     --customize-hook in help-steps/mmdebstrap and 'bash -c'
         ##     recursive calls in help-steps/git_sanity_test. Single
         ##     quoting is correct in those contexts.
-        uses: org-ai-assisted/developer-meta-files/.github/actions/shellcheck@master
+        uses: org-ai-assisted/developer-meta-files/.github/actions/shellcheck@ai
         with:
           ## Mirrors the pre-composite ci/lint-shellcheck scope:
           ## help-steps, build-steps.d, automated_builder, ci + two
@@ -108,7 +108,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: org-ai-assisted/dist-ai
-          ref: master
+          ref: ai
           path: .github/dist-ai
           persist-credentials: false
 

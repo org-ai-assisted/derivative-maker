@@ -11,7 +11,7 @@
 ## production server is touched; nothing is written or sent.
 ##
 ## This is NOT the managed consumer-dist-ai-tests.yml (--core) template. It runs on
-## push to master, on a daily schedule, and on demand -- not on every PR: the e2e
+## push to ai, on a daily schedule, and on demand -- not on every PR: the e2e
 ## stack (openssh-server + sshd standup) is heavier than the per-PR core lane, and a
 ## feature PR does not change the upload mechanism, so the scheduled/dispatch cadence
 ## is enough. A failure means the real dm-upload-images upload path or its ssh key
@@ -24,7 +24,7 @@ name: dist-ai upload-images e2e
 
 on:
   push:
-    branches: [master]
+    branches: [ai]
   schedule:
     - cron: '41 6 * * *'
   workflow_dispatch:
@@ -38,6 +38,8 @@ concurrency:
 
 jobs:
   dist-ai-upload-images-e2e:
-    uses: org-ai-assisted/developer-meta-files/.github/workflows/reusable-dist-ai-tests.yml@master
+    uses: org-ai-assisted/developer-meta-files/.github/workflows/reusable-dist-ai-tests.yml@ai
     with:
       categories: '--e2e'
+      ## A scheduled run starts from the default branch.
+      component-ref: ai
