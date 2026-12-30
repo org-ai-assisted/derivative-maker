@@ -135,7 +135,7 @@ jobs:
       - name: Start systemd container from the derivative-maker image
         ## The action layers systemd onto whatever base it is given, so it takes
         ## the build image directly.
-        uses: org-ai-assisted/developer-meta-files/.github/actions/launch-systemd-container@master
+        uses: org-ai-assisted/developer-meta-files/.github/actions/launch-systemd-container@ai
         with:
           name: dryrun
           image: ${{ steps.dmimg-ref.outputs.ref }}
@@ -210,13 +210,13 @@ jobs:
       - name: Checkout dist-ai (shared CI helper binaries)
         if: always()
         ## Needed for usr/bin/step-summary-emit. derivative-maker
-        ## does not vendor a copy; checkout @master keeps the org's
+        ## does not vendor a copy; checkout @ai keeps the org's
         ## single source of truth. Pinned SHA matches the existing
         ## actions/checkout in this file.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: org-ai-assisted/dist-ai
-          ref: master
+          ref: ai
           path: .github/dist-ai
           persist-credentials: false
 
