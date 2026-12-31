@@ -511,7 +511,8 @@ Defaults:${USER} runcwd=*
 #Defaults:%${USER} runcwd=${HOMEVAR_VBOX_TEMP}/*
 "
 
-   printf "%s" "${file_content}" | ${SUDO_TO_ROOT} SUDO_EDITOR="" VISUAL="" EDITOR=sponge -- visudo -f /etc/sudoers.d/derivative-maker >/dev/null
+   ## 'env': SUDO_TO_ROOT can end with 'nsenter', which takes no 'NAME=value'.
+   printf "%s" "${file_content}" | ${SUDO_TO_ROOT} env SUDO_EDITOR="" VISUAL="" EDITOR=sponge visudo -f /etc/sudoers.d/derivative-maker >/dev/null
 
    ## Debugging.
    ${SUDO_TO_ROOT} cat /etc/sudoers.d/derivative-maker
