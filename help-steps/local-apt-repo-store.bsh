@@ -9,7 +9,7 @@
 ## 'set -o errexit' etc. would leak into the sourcing shell.
 
 ## local_apt_repo_store_ensure: make the LOCAL apt repo store
-## (local_apt_repository_base, default /srv/derivative-maker, derived in
+## (local_apt_repository_base, default /srv/derivative-maker/<user>, derived in
 ## variables.d/05_load-config.bsh) a REAL directory, owned by the build user
 ## (user_name) at EXACTLY mode 0755 -- so reprepro writes it UNPRIVILEGED and apt
 ## reads it with no _apt sandbox note (no 0700-$HOME ancestor). Sourced by
@@ -45,6 +45,16 @@ local_apt_repo_store_ensure() {
    ## like the login, so 'install -g <login>' would exit 'invalid group'.
    uid="$(id --user "${user}")" || error "build user '${user}' does not exist."
    gid="$(id --group "${user}")" || error "build user '${user}' has no primary group."
+
+   ## The parent of all users' stores belongs to root: another owner could replace
+   ## the store of any user, and with it the packages that a root build installs.
+   case "${store}" in
+      /srv/derivative-maker/*)
+         if [ ! "$(stat -c '%u:%g:%a' -- /srv/derivative-maker 2>/dev/null)" = "0:0:755" ]; then
+            ${SUDO_TO_ROOT} install -d -m 0755 -o 0 -g 0 -- /srv/derivative-maker
+         fi
+         ;;
+   esac
 
    ## Create + re-mode unprivileged when the build user can (a $HOME/CI store it
    ## owns -> no sudo); 'install -d -m' re-modes an existing owned dir too.
