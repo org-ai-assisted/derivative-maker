@@ -16,11 +16,17 @@
 ##   volume, and Qubes skips a path that is not below /rw/bind-dirs either. So
 ##   seed /rw/bind-dirs here.
 ## - Bind right away, else what this build writes is lost at the next reboot.
-## - In the mount namespace of PID 1: a build step has its own, which ends with it.
-##   The mount propagates from there to the build steps.
+## - Bind with nsenter, in two mount namespaces: of PID 1, for later builds, and of
+##   this build ('$$'). A plain 'sudo mount' reaches neither: mount-namespace.sh
+##   and pam_namespace give the build and sudo namespaces of their own, as slaves.
+##   "mount(2) and umount(2) events under this mount do not propagate to any peer."
+##   -- https://man7.org/linux/man-pages/man7/mount_namespaces.7.html (MS_SLAVE,
+##   man-pages 6.20)
+##   PID 1 alone is not enough: its mounts reach this build only if '/' is shared.
 qubes_bind_dir_persist() {
    local directory="$1" config_name="$2"
    local persistent_directory="/rw/bind-dirs${directory}"
+   local namespace_pid
 
    ## Set by qubes-core-agent if only /rw (with /home and /usr/local) persists.
    if [ ! -e /run/qubes/persistent-rw-only ]; then
@@ -36,13 +42,13 @@ qubes_bind_dir_persist() {
    printf '%s\n' "binds+=( ${directory@Q} )" \
       | ${SUDO_TO_ROOT} tee -- "/rw/config/qubes-bind-dirs.d/${config_name}.conf" >/dev/null
 
-   if ${SUDO_TO_ROOT} nsenter --target 1 --mount -- mountpoint --quiet -- "${directory}"; then
-      return 0
-   fi
-
    if ! ${SUDO_TO_ROOT} test -d "${persistent_directory}"; then
       ${SUDO_TO_ROOT} mkdir --parents -- "${persistent_directory%/*}"
       ${SUDO_TO_ROOT} cp --archive --no-target-directory -- "${directory}" "${persistent_directory}"
    fi
-   ${SUDO_TO_ROOT} nsenter --target 1 --mount -- mount --bind -- "${persistent_directory}" "${directory}"
+   for namespace_pid in 1 "$$"; do
+      if ! ${SUDO_TO_ROOT} nsenter --target "${namespace_pid}" --mount -- mountpoint --quiet -- "${directory}"; then
+         ${SUDO_TO_ROOT} nsenter --target "${namespace_pid}" --mount -- mount --bind -- "${persistent_directory}" "${directory}"
+      fi
+   done
 }
