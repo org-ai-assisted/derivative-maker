@@ -88,8 +88,9 @@ main() {
          fi
          ## If $dist_apt_repository_folder is owned by user and host umask is 027 (others ("o") cannot read),
          ## then the unprivileged APT downloaded cannot access this folder.
-         chmod --recursive o+r -- "${dist_apt_repository_folder}"
-         find "${dist_apt_repository_folder}" -type d -exec chmod o+rx -- {} +
+         ## As root: the repo can be that of another user (--local-apt-repository-base).
+         ${SUDO_TO_ROOT} chmod --recursive o+r -- "${dist_apt_repository_folder}"
+         ${SUDO_TO_ROOT} find "${dist_apt_repository_folder}" -type d -exec chmod o+rx -- {} +
 
          ## Mount our local apt repository inside the image (or machine).
          ${SUDO_TO_ROOT} mount --bind -- "${dist_apt_repository_folder}" "${CHROOT_FOLDER}/${local_apt_repo_mount_folder}/${derivative_name_item}"
