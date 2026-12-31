@@ -46,7 +46,8 @@ export binary_build_folder_dist
 ## -- https://www.debian.org/doc/packaging-manuals/fhs/fhs-3.0.html#srvDataForServicesProvidedBySystem
 ## Slot-aware (same component as binary_build_folder_dist)
 ## so concurrent --build-slot builds do not collide. The REMOTE repo stays under
-## binary_build_folder_dist. Overridable: CI points it back at binary_build_folder_dist
+## binary_build_folder_dist. Overridable with --local-apt-repository-base or from the
+## environment: CI points it back at binary_build_folder_dist
 ## to reuse the existing aptrepo_local cache. The build creates + chowns it to the
 ## build user (build-steps.d/*_prepare-build-machine).
 if [ -z "${local_apt_repository_base:-}" ]; then

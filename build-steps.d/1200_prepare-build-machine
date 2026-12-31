@@ -551,10 +551,9 @@ local_apt_repo_store_setup() {
    ## it with no _apt sandbox note (no 0700-$HOME ancestor).
    local_apt_repo_store_ensure
 
-   ## One config PER SLOT so slots persist (or are dropped) independently; the
-   ## default (no slot) binds the base itself.
+   ## One config PER FOLDER, so that each persists (or is dropped) independently.
    qubes_bind_dir_persist "${local_apt_repository_base}" \
-      "41_derivative-maker_local-apt-repo${dist_build_slot:+_${dist_build_slot}}"
+      "41_derivative-maker_local-apt-repo${local_apt_repository_base//\//_}"
 }
 
 main() {
