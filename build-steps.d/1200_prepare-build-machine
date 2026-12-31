@@ -30,6 +30,8 @@ cd "${MYDIR}"
 cd ..
 cd help-steps
 
+## The next steps need the Qubes bind-dirs mounts.
+dist_build_keep_mount_namespace="true"
 source pre
 source variables
 
