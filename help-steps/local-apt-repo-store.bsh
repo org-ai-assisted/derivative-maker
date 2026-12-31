@@ -86,12 +86,14 @@ local_apt_repo_store_ensure() {
 ## local_apt_repo_store_make_readable <store>/aptrepo_local/<derivative>: let all
 ## users read the repo; a umask of 027 leaves it closed to them, _apt included.
 ##
-## As its owner: the repo can be that of another user (--local-apt-repository-base),
-## and root would follow a symlink that this user puts into it.
+## As the owner of the store: it can be that of another user
+## (--local-apt-repository-base), and root would follow a symlink that this user puts
+## into it. Not as the owner of the repo: 'stat' follows a symlink above the last part
+## of a path, so the user could choose that owner.
 local_apt_repo_store_make_readable() {
    local repo="$1" owner
    local -a as_owner
-   owner="$(${SUDO_TO_ROOT} stat -c '%u:%g' -- "${repo}")"
+   owner="$(${SUDO_TO_ROOT} stat -c '%u:%g' -- "${repo%/*/*}")"
    ## '--chdir': the owner may be unable to enter the current directory.
    # shellcheck disable=SC2206  # SUDO_TO_ROOT is an intentionally word-split command prefix
    as_owner=( ${SUDO_TO_ROOT} env --chdir=/ setpriv --reuid="${owner%:*}" --regid="${owner#*:}" --clear-groups -- )
