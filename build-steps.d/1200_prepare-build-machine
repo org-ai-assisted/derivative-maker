@@ -274,6 +274,10 @@ approx_proxy_setup() {
    ## Install approx proxy configuration
    ${SUDO_TO_ROOT} mkdir --parents -- '/etc/approx-derivative-maker'
    ${SUDO_TO_ROOT} mkdir --parents -- '/var/cache/approx-derivative-maker'
+   ## Before the cleanup below, which must reach the persistent cache.
+   if [ "${dist_build_redistributable:-}" = "true" ]; then
+      qubes_bind_dir_persist /var/cache/approx-derivative-maker 40_derivative-maker_approx
+   fi
    ${SUDO_TO_ROOT} mkdir --parents -- '/etc/approx-derivative-maker/curl-home'
    ${SUDO_TO_ROOT} chown --recursive -- approx:approx '/var/cache/approx-derivative-maker'
 
@@ -307,12 +311,6 @@ approx_proxy_setup() {
 
    ${SUDO_TO_ROOT} systemctl daemon-reload
    ${SUDO_TO_ROOT} systemctl restart approx-derivative-maker.socket
-
-   if [ "${dist_build_redistributable:-}" != "true" ]; then
-      return 0
-   fi
-
-   qubes_bind_dir_persist /var/cache/approx-derivative-maker 40_derivative-maker_approx
 }
 
 repo_proxy_test() {
@@ -551,9 +549,17 @@ local_apt_repo_store_setup() {
    ## it with no _apt sandbox note (no 0700-$HOME ancestor).
    local_apt_repo_store_ensure
 
-   ## One config PER FOLDER, so that each persists (or is dropped) independently.
-   qubes_bind_dir_persist "${local_apt_repository_base}" \
-      "41_derivative-maker_local-apt-repo${local_apt_repository_base//\//_}"
+   ## One bind for all users and slots: a bind below another bind would be hidden.
+   local persistent_directory="${local_apt_repository_base}"
+   case "${persistent_directory}" in
+      /srv/derivative-maker/*)
+         persistent_directory="/srv/derivative-maker"
+         ;;
+   esac
+   qubes_bind_dir_persist "${persistent_directory}" \
+      "41_derivative-maker_local-apt-repo${persistent_directory//\//_}"
+   ## The bind can bring back a directory of an earlier build, without this store.
+   local_apt_repo_store_ensure
 }
 
 main() {

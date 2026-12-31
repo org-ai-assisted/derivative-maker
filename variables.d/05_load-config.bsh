@@ -50,10 +50,13 @@ export binary_build_folder_dist
 ## The Open Build Service does the same:
 ## "our $bsdir = '/srv/obs';"
 ## -- https://github.com/openSUSE/open-build-service/blob/e1ec4c7de3bc2009ba3e61ed06f10a970e9a0a51/src/backend/BSConfig.pm.template#L80
-## /srv is no bypass of security-misc remount-secure, which mounts it with
-## nosuid,nodev,noexec (noexec from level 2). Nothing is executed from the store.
-## Exception: in a Qubes App Qube the store is a bind mount from /rw, which has
-## nosuid,nodev but not noexec. The user can execute files in /rw/home there anyway.
+## security-misc remount-secure mounts /srv with nosuid,nodev,noexec (noexec from
+## level 2). reprepro, apt and dpkg work with that. Exception: in a Qubes App Qube
+## the store is a bind mount from /rw, which has nosuid,nodev but not noexec. That
+## gives the build user nothing new: creating the store, like the build, needs root.
+## Other users cannot write to the store.
+## One folder per build user: reprepro runs unprivileged, so two users of one system
+## cannot write the same repo.
 ## Slot-aware (same component as binary_build_folder_dist)
 ## so concurrent --build-slot builds do not collide. The REMOTE repo stays under
 ## binary_build_folder_dist. Overridable with --local-apt-repository-base or from the
@@ -61,7 +64,7 @@ export binary_build_folder_dist
 ## to reuse the existing aptrepo_local cache. The build creates + chowns it to the
 ## build user (build-steps.d/*_prepare-build-machine).
 if [ -z "${local_apt_repository_base:-}" ]; then
-   local_apt_repository_base="/srv/derivative-maker${dist_build_slot:+/${dist_build_slot}}"
+   local_apt_repository_base="/srv/derivative-maker/${user_name}${dist_build_slot:+/${dist_build_slot}}"
 fi
 export local_apt_repository_base
 
