@@ -35,6 +35,13 @@ local_apt_repo_store_ensure() {
       */../*|*/./*)
          error "local apt repo store '${store}' contains a '.' or '..' component; refusing."
          ;;
+      *//*)
+         ## Else the checks below, and those of qubes-bind-dir.bsh, do not match.
+         error "local apt repo store '${store}' contains '//' or ends with '/'; refusing."
+         ;;
+      /srv/derivative-maker/)
+         error "local apt repo store '${store}' is the parent of the stores of all users; use a folder below it."
+         ;;
    esac
    if [ -L "${store}" ]; then
       error "local apt repo store '${store}' is a symlink; refusing to follow it."
