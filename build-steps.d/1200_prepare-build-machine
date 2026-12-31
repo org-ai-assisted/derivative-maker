@@ -35,6 +35,8 @@ source variables
 
 # shellcheck source=../help-steps/local-apt-repo-store.bsh
 source "${source_code_folder_dist}/help-steps/local-apt-repo-store.bsh"
+# shellcheck source=../help-steps/qubes-bind-dir.bsh
+source "${source_code_folder_dist}/help-steps/qubes-bind-dir.bsh"
 
 cd "${MYDIR}"
 cd ..
@@ -310,11 +312,7 @@ approx_proxy_setup() {
       return 0
    fi
 
-   ## When building redistributable builds, add '/var/cache/approx' to Qubes bind-dirs on build machine.
-   ${SUDO_TO_ROOT} mkdir --parents -- /rw/config/qubes-bind-dirs.d
-   printf '%s\n' "binds+=( '/var/cache/approx-derivative-maker' )" | ${SUDO_TO_ROOT} tee -- /rw/config/qubes-bind-dirs.d/40_derivative-maker_approx.conf >/dev/null
-
-   true
+   qubes_bind_dir_persist /var/cache/approx-derivative-maker 40_derivative-maker_approx
 }
 
 repo_proxy_test() {
@@ -553,16 +551,10 @@ local_apt_repo_store_setup() {
    ## it with no _apt sandbox note (no 0700-$HOME ancestor).
    local_apt_repo_store_ensure
 
-   ## Persist the store across reboot on a Qubes AppVM (its root volume resets),
-   ## the same mechanism the approx cache uses above. One snippet PER SLOT so slots
-   ## persist (or are dropped) independently; the default (no slot) binds the base
-   ## itself. Qubes-only (/rw is the AppVM private volume); a no-op elsewhere, where
-   ## /srv persists on real disk (OVH) or is ephemeral by design (CI).
-   if [ -d /rw ]; then
-      ${SUDO_TO_ROOT} mkdir --parents -- /rw/config/qubes-bind-dirs.d
-      printf '%s\n' "binds+=( '${local_apt_repository_base}' )" \
-         | ${SUDO_TO_ROOT} tee -- "/rw/config/qubes-bind-dirs.d/41_derivative-maker_local-apt-repo${dist_build_slot:+_${dist_build_slot}}.conf" >/dev/null
-   fi
+   ## One config PER SLOT so slots persist (or are dropped) independently; the
+   ## default (no slot) binds the base itself.
+   qubes_bind_dir_persist "${local_apt_repository_base}" \
+      "41_derivative-maker_local-apt-repo${dist_build_slot:+_${dist_build_slot}}"
 }
 
 main() {

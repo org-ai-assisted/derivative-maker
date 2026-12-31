@@ -1,0 +1,48 @@
+#!/bin/bash
+
+## Copyright (C) 2026 - 2026 ENCRYPTED SUPPORT LLC <adrelanos@whonix.org>
+## See the file COPYING for copying conditions.
+
+## AI-Assisted
+
+## style-ok: no-strict -- sourced, side-effect-free fragment; a top-level
+## 'set -o errexit' etc. would leak into the sourcing shell.
+
+## qubes_bind_dir_persist <directory> <config-name>: keep an existing directory
+## across reboots of a Qubes App Qube, whose root volume resets. No-op elsewhere.
+## Reads SUDO_TO_ROOT from the environment.
+##
+## - The config alone is not enough: at boot the directory is gone from the root
+##   volume, and Qubes skips a path that is not below /rw/bind-dirs either. So
+##   seed /rw/bind-dirs here.
+## - Bind right away, else what this build writes is lost at the next reboot.
+## - In the mount namespace of PID 1: a build step has its own, which ends with it.
+##   The mount propagates from there to the build steps.
+qubes_bind_dir_persist() {
+   local directory="$1" config_name="$2"
+   local persistent_directory="/rw/bind-dirs${directory}"
+
+   ## Set by qubes-core-agent if only /rw (with /home and /usr/local) persists.
+   if [ ! -e /run/qubes/persistent-rw-only ]; then
+      return 0
+   fi
+   case "${directory}" in
+      /home/*|/rw/*|/usr/local/*)
+         return 0
+         ;;
+   esac
+
+   ${SUDO_TO_ROOT} mkdir --parents -- /rw/config/qubes-bind-dirs.d
+   printf '%s\n' "binds+=( ${directory@Q} )" \
+      | ${SUDO_TO_ROOT} tee -- "/rw/config/qubes-bind-dirs.d/${config_name}.conf" >/dev/null
+
+   if ${SUDO_TO_ROOT} nsenter --target 1 --mount -- mountpoint --quiet -- "${directory}"; then
+      return 0
+   fi
+
+   if ! ${SUDO_TO_ROOT} test -d "${persistent_directory}"; then
+      ${SUDO_TO_ROOT} mkdir --parents -- "${persistent_directory%/*}"
+      ${SUDO_TO_ROOT} cp --archive --no-target-directory -- "${directory}" "${persistent_directory}"
+   fi
+   ${SUDO_TO_ROOT} nsenter --target 1 --mount -- mount --bind -- "${persistent_directory}" "${directory}"
+}

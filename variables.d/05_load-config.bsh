@@ -37,9 +37,14 @@ fi
 export binary_build_folder_dist
 
 ## Store for the LOCAL (codename 'local') apt repo, separate from the $HOME build
-## tree: FHS-served, build-user-owned, world-traversable 0755. Keeps the repo out
-## of a 0700 $HOME so apt reads it with no _apt sandbox note and no world-chmod of
-## build artifacts under $HOME. Slot-aware (same component as binary_build_folder_dist)
+## tree: build-user-owned, world-traversable 0755. Other accounts read it: '_apt',
+## and the accounts whose VirtualBox / KVM test VMs upgrade from it. A 0700 $HOME
+## would lock them out. The FHS puts such data in /srv:
+## "Data that is only of interest to a specific user should go in that users' home
+## directory."
+## "/srv [...] should be used as the default location for such data."
+## -- https://www.debian.org/doc/packaging-manuals/fhs/fhs-3.0.html#srvDataForServicesProvidedBySystem
+## Slot-aware (same component as binary_build_folder_dist)
 ## so concurrent --build-slot builds do not collide. The REMOTE repo stays under
 ## binary_build_folder_dist. Overridable: CI points it back at binary_build_folder_dist
 ## to reuse the existing aptrepo_local cache. The build creates + chowns it to the
