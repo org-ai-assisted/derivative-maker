@@ -44,6 +44,10 @@ export binary_build_folder_dist
 ## directory."
 ## "/srv [...] should be used as the default location for such data."
 ## -- https://www.debian.org/doc/packaging-manuals/fhs/fhs-3.0.html#srvDataForServicesProvidedBySystem
+## /srv is no bypass of security-misc remount-secure, which mounts it with
+## nosuid,nodev,noexec (noexec from level 2). Nothing is executed from the store.
+## Exception: in a Qubes App Qube the store is a bind mount from /rw, which has
+## nosuid,nodev but not noexec. The user can execute files in /rw/home there anyway.
 ## Slot-aware (same component as binary_build_folder_dist)
 ## so concurrent --build-slot builds do not collide. The REMOTE repo stays under
 ## binary_build_folder_dist. Overridable with --local-apt-repository-base or from the

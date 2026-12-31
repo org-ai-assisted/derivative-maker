@@ -38,14 +38,19 @@ qubes_bind_dir_persist() {
          ;;
    esac
 
+   ## Renamed only when complete: a partial copy (disk full) would later be mounted
+   ## over the full directory.
+   if ! ${SUDO_TO_ROOT} test -d "${persistent_directory}"; then
+      ${SUDO_TO_ROOT} mkdir --parents -- "${persistent_directory%/*}"
+      ${SUDO_TO_ROOT} safe-rm --recursive --force -- "${persistent_directory}.partial"
+      ${SUDO_TO_ROOT} cp --archive --no-target-directory -- "${directory}" "${persistent_directory}.partial"
+      ${SUDO_TO_ROOT} mv --no-target-directory -- "${persistent_directory}.partial" "${persistent_directory}"
+   fi
+
    ${SUDO_TO_ROOT} mkdir --parents -- /rw/config/qubes-bind-dirs.d
    printf '%s\n' "binds+=( ${directory@Q} )" \
       | ${SUDO_TO_ROOT} tee -- "/rw/config/qubes-bind-dirs.d/${config_name}.conf" >/dev/null
 
-   if ! ${SUDO_TO_ROOT} test -d "${persistent_directory}"; then
-      ${SUDO_TO_ROOT} mkdir --parents -- "${persistent_directory%/*}"
-      ${SUDO_TO_ROOT} cp --archive --no-target-directory -- "${directory}" "${persistent_directory}"
-   fi
    for namespace_pid in 1 "$$"; do
       if ! ${SUDO_TO_ROOT} nsenter --target "${namespace_pid}" --mount -- mountpoint --quiet -- "${directory}"; then
          ${SUDO_TO_ROOT} nsenter --target "${namespace_pid}" --mount -- mount --bind -- "${persistent_directory}" "${directory}"
