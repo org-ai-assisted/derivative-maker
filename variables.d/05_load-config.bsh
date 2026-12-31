@@ -44,6 +44,12 @@ export binary_build_folder_dist
 ## directory."
 ## "/srv [...] should be used as the default location for such data."
 ## -- https://www.debian.org/doc/packaging-manuals/fhs/fhs-3.0.html#srvDataForServicesProvidedBySystem
+## Not /var/lib, because apt reads the directory structure:
+## "Data with exposed filesystem structure should be stored in /srv."
+## -- https://www.debian.org/doc/packaging-manuals/fhs/fhs-3.0.html#varlibVariableStateInformation (footnote 40)
+## The Open Build Service does the same:
+## "our $bsdir = '/srv/obs';"
+## -- https://github.com/openSUSE/open-build-service/blob/e1ec4c7de3bc2009ba3e61ed06f10a970e9a0a51/src/backend/BSConfig.pm.template#L80
 ## /srv is no bypass of security-misc remount-secure, which mounts it with
 ## nosuid,nodev,noexec (noexec from level 2). Nothing is executed from the store.
 ## Exception: in a Qubes App Qube the store is a bind mount from /rw, which has
