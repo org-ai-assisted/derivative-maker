@@ -40,6 +40,8 @@ qubes_bind_dir_persist() {
    esac
 
    ## All users and slots share one bind: builds started together must take turns.
+   ## Any local user can hold this lock. Threat model C (developer-meta-files,
+   ## agents/security.md): out of scope, it delays a build but gives no new rights.
    exec {lock_fd}</rw
    flock "${lock_fd}"
 
