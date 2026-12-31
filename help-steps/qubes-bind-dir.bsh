@@ -26,7 +26,8 @@
 qubes_bind_dir_persist() {
    local directory="$1" config_name="$2"
    local persistent_directory="/rw/bind-dirs${directory}"
-   local namespace_pid
+   local partial_directory="/rw/derivative-maker-bind-dir.partial"
+   local namespace_pid lock_fd
 
    ## Set by qubes-core-agent if only /rw (with /home and /usr/local) persists.
    if [ ! -e /run/qubes/persistent-rw-only ]; then
@@ -38,13 +39,18 @@ qubes_bind_dir_persist() {
          ;;
    esac
 
+   ## All users and slots share one bind: builds started together must take turns.
+   exec {lock_fd}</rw
+   flock "${lock_fd}"
+
    ## Renamed only when complete: a partial copy (disk full) would later be mounted
-   ## over the full directory.
+   ## over the full directory. Copied outside of /rw/bind-dirs, where any name can be
+   ## that of a directory to keep.
    if ! ${SUDO_TO_ROOT} test -d "${persistent_directory}"; then
       ${SUDO_TO_ROOT} mkdir --parents -- "${persistent_directory%/*}"
-      ${SUDO_TO_ROOT} safe-rm --recursive --force -- "${persistent_directory}.partial"
-      ${SUDO_TO_ROOT} cp --archive --no-target-directory -- "${directory}" "${persistent_directory}.partial"
-      ${SUDO_TO_ROOT} mv --no-target-directory -- "${persistent_directory}.partial" "${persistent_directory}"
+      ${SUDO_TO_ROOT} safe-rm --recursive --force -- "${partial_directory}"
+      ${SUDO_TO_ROOT} cp --archive --no-target-directory -- "${directory}" "${partial_directory}"
+      ${SUDO_TO_ROOT} mv --no-target-directory -- "${partial_directory}" "${persistent_directory}"
    fi
 
    ${SUDO_TO_ROOT} mkdir --parents -- /rw/config/qubes-bind-dirs.d
@@ -56,4 +62,14 @@ qubes_bind_dir_persist() {
          ${SUDO_TO_ROOT} nsenter --target "${namespace_pid}" --mount -- mount --bind -- "${persistent_directory}" "${directory}"
       fi
    done
+   exec {lock_fd}<&-
+}
+
+## qubes_bind_dir_config_suffix <directory>: the path as part of a file name, different
+## for each path: '/a_b' and '/a/b' must not share one config.
+qubes_bind_dir_config_suffix() {
+   local suffix="$1"
+   suffix="${suffix//\%/%25}"
+   suffix="${suffix//_/%5F}"
+   printf '%s\n' "${suffix//\//_}"
 }
