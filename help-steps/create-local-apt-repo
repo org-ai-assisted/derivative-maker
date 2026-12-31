@@ -25,6 +25,9 @@ source "${MYDIR}/variables"
 ## Single source of truth for the local apt repo deb822 stanza.
 source "${source_code_folder_dist}/packages/kicksecure/helper-scripts/usr/libexec/helper-scripts/local-apt-repo-sources.bsh"
 
+# shellcheck source=./local-apt-repo-store.bsh
+source "${source_code_folder_dist}/help-steps/local-apt-repo-store.bsh"
+
 main() {
    ## local_apt_repo_mount_folder Example:
    ## /mnt/local-apt-repo
@@ -78,19 +81,14 @@ main() {
                bash -x -- "/${local_apt_repo_mount_folder}/repo-add-dist"
          true "INFO: done with repo-add-dist."
       else
-         ## A derivative not built into the local store has no repo dir -- common
-         ## with the FHS /srv store (fresh per machine) vs the old persistent
-         ## ~/derivative-binary that kept every derivative's dir across builds.
-         ## Nothing to mount for it, so skip rather than hard-fail the whole build.
-         if [ ! -d "${dist_apt_repository_folder}/dists/${dist_build_apt_codename}" ]; then
+         ## A derivative not built into the local store has no repo dir. Nothing to
+         ## mount for it, so skip rather than hard-fail the whole build. Test as root:
+         ## the repo of another user can still be closed to this one.
+         if ! ${SUDO_TO_ROOT} test -d "${dist_apt_repository_folder}/dists/${dist_build_apt_codename}"; then
             true "INFO: no exported local repo for ${derivative_name_item} (suite ${dist_build_apt_codename}) at ${dist_apt_repository_folder}; skipping."
             continue
          fi
-         ## If $dist_apt_repository_folder is owned by user and host umask is 027 (others ("o") cannot read),
-         ## then the unprivileged APT downloaded cannot access this folder.
-         ## As root: the repo can be that of another user (--local-apt-repository-base).
-         ${SUDO_TO_ROOT} chmod --recursive o+r -- "${dist_apt_repository_folder}"
-         ${SUDO_TO_ROOT} find "${dist_apt_repository_folder}" -type d -exec chmod o+rx -- {} +
+         local_apt_repo_store_make_readable "${dist_apt_repository_folder}"
 
          ## Mount our local apt repository inside the image (or machine).
          ${SUDO_TO_ROOT} mount --bind -- "${dist_apt_repository_folder}" "${CHROOT_FOLDER}/${local_apt_repo_mount_folder}/${derivative_name_item}"
