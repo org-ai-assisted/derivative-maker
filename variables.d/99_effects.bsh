@@ -11,8 +11,6 @@ effects_atomic_write() {
    effects_dest="$1"
    effects_tmp="$(mktemp -- "${effects_dest}.tmp.XXXXXX")"
    printf '%s' "$2" > "${effects_tmp}"
-   ## 'mktemp' creates the file with mode 0600, and pbuilder keeps the mode.
-   chmod 0644 -- "${effects_tmp}"
    mv -- "${effects_tmp}" "${effects_dest}"
 }
 
@@ -36,3 +34,5 @@ effects_atomic_write "${dist_build_pbuilder_conf_files_folder}/hosts" "\
 127.0.1.1 $(uname --nodename)
 ::1 localhost ip6-localhost ip6-loopback
 "
+## The file has mode 0600 here, and pbuilder keeps the mode in the chroot.
+chmod 0644 -- "${dist_build_pbuilder_conf_files_folder}/hosts"

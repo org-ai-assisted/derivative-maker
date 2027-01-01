@@ -75,7 +75,7 @@ printf -v dist_build_pbuilder_config_content "%s\n" "\
 ## so it can be read by help-steps/mmdebstrap wrapper
 export BUILDPLACE
 
-CONFDIR=\"${dist_build_pbuilder_conf_files_folder}\"
+CONFDIR=${dist_build_pbuilder_conf_files_folder@Q}
 export CONFDIR
 
 APTCACHEHARDLINK=no
