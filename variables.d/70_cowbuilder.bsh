@@ -32,6 +32,10 @@ dist_build_pbuilder_config_file="${binary_build_folder_dist}/pbuilder.conf"
 ## export so it can be read by genmkfile
 export dist_build_pbuilder_config_file
 
+## pbuilder copies the files in this folder to '/etc' of the chroot, instead of
+## those of the build system. See 'variables.d/99_effects.bsh'.
+dist_build_pbuilder_conf_files_folder="${binary_build_folder_dist}/pbuilder-conf-files"
+
 make_cowbuilder_dist_folder="${binary_build_folder_dist}/genmkfile-packages-result"
 export make_cowbuilder_dist_folder
 
@@ -70,6 +74,9 @@ printf -v dist_build_pbuilder_config_content "%s\n" "\
 ## making pbuilder /usr/lib/pbuilder/pbuilder-createbuildenv work with mmdebstrap.
 ## so it can be read by help-steps/mmdebstrap wrapper
 export BUILDPLACE
+
+CONFDIR=\"${dist_build_pbuilder_conf_files_folder}\"
+export CONFDIR
 
 APTCACHEHARDLINK=no
 export APTCACHEHARDLINK
