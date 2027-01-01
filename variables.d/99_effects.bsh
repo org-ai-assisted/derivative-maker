@@ -11,6 +11,7 @@ effects_atomic_write() {
    effects_dest="$1"
    effects_tmp="$(mktemp -- "${effects_dest}.tmp.XXXXXX")"
    printf '%s' "$2" > "${effects_tmp}"
+   chmod "$3" -- "${effects_tmp}"
    mv -- "${effects_tmp}" "${effects_dest}"
 }
 
@@ -22,17 +23,15 @@ mkdir --parents -- "${dist_binary_build_folder}"
 mkdir --parents -- "${make_cowbuilder_dist_folder}"
 mkdir --parents -- "${dist_build_pbuilder_conf_files_folder}"
 
-effects_atomic_write "${dist_build_pbuilder_config_file}" "${dist_build_pbuilder_config_content}"
-effects_atomic_write "${dist_aptgetopt_file}" "${dist_aptgetopt_file_content}"
+effects_atomic_write "${dist_build_pbuilder_config_file}" "${dist_build_pbuilder_config_content}" 0600
+effects_atomic_write "${dist_aptgetopt_file}" "${dist_aptgetopt_file_content}" 0600
 
 ## The chroot shares the hostname of the build system. If it does not resolve,
 ## sudo prints a warning, and dist-installer-cli aborts on that output. The
 ## '/etc/hosts' of the build system may lack the hostname, or contain entries
-## that must not affect the build.
+## that must not affect the build. pbuilder keeps the mode of the file.
 effects_atomic_write "${dist_build_pbuilder_conf_files_folder}/hosts" "\
 127.0.0.1 localhost
 127.0.1.1 $(uname --nodename)
 ::1 localhost ip6-localhost ip6-loopback
-"
-## The file has mode 0600 here, and pbuilder keeps the mode in the chroot.
-chmod 0644 -- "${dist_build_pbuilder_conf_files_folder}/hosts"
+" 0644
