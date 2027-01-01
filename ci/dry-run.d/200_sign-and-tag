@@ -13,10 +13,17 @@ set -o pipefail
 set -o errtrace
 shopt -s inherit_errexit
 shopt -s shift_verbose
+export LC_ALL=C
 
 target_user=builder
 
 cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/../.."
+
+## The same fetch as in derivative-update, which runs after the signing: our mirror lacks
+## upstream release tags. One that arrives after the signing is a second tag at HEAD,
+## which git_sanity_test refuses.
+./help-steps/run-as-user --chown /workspace -- "${target_user}" \
+   git fetch --recurse-submodules --jobs=100
 
 ./help-steps/run-as-user --chown /workspace -- "${target_user}" \
    env dist_build_sign_and_tag=true ./help-steps/sign-and-tag
