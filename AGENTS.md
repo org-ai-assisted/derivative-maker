@@ -25,8 +25,6 @@ This repo's comprehensive suite is hosted canonically in the AI-maintained
 [`dist-ai`](https://github.com/org-ai-assisted/dist-ai) repo. We do not
 duplicate it. Run it against this checkout with:
 
-    UMOUNT_KILL_SH="$PWD/help-steps/mount-cleanup" dm-help-steps-tests
+    DERIVATIVE_MAKER_DIR="$PWD" dm-help-steps-tests
 
 Needs root and kills processes -- sandbox VM or throwaway container only.
-
-FIXME: Fix the `UMOUNT_KILL_SH` variable name.
